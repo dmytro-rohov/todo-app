@@ -23,7 +23,8 @@ test("the morning: from 8:00 Warsaw time, once a day per account (the owner is N
   const sent = [];
   const pool = { async query(sql, params) {
     if (sql.startsWith("SELECT DISTINCT user_id")) return { rows: [{ userId: null }, { userId: 7 }] };
-    if (sql.includes("FROM tasks t")) return { rows: params[0] === null ? [{ title: "Olej" }, { title: "Ania" }] : [] };
+    // due today or overdue only: a task without a deadline is on no day
+    if (sql.includes("FROM tasks t")) { assert.match(sql, /AND t.due_date <= \$2::date/); assert.doesNotMatch(sql, /t.date <=/); return { rows: params[0] === null ? [{ title: "Olej" }, { title: "Ania" }] : [] }; }
     if (sql.startsWith("INSERT INTO push_log")) { if (claimed.has(params[1])) return { rowCount: 0 }; claimed.add(params[1]); return { rowCount: 1 }; }
     throw new Error(sql);
   } };

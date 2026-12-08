@@ -129,10 +129,12 @@ test("tasks.list: open tasks by default, a day, a column, words; at most 25 with
   const ctx = await assistant(pool);
   try {
     const open = await ctx.run("tasks.list", {});
-    assert.equal(open.body.summary, "Zadania (2): ❗ Kupić olej (ToDo, termin 2026-11-14, Prywatne); Kupić farbę (ToDo, 2026-11-12, Dom)");
+    assert.equal(open.body.summary, "Zadania (2): ❗ Kupić olej (ToDo, termin 2026-11-14, Prywatne); Kupić farbę (ToDo, bez terminu, Dom)");
     assert.deepEqual(open.body.data.tasks[0], { id: 1, title: "Kupić olej", status: "todo", date: "2026-11-12", dueDate: "2026-11-14", priority: "P1", space: "Prywatne", project: null });
     assert.equal(open.body.data.tasks[0].description, undefined, "descriptions stay in the app");
     assert.deepEqual((await ctx.run("tasks.list", { date: "2026-11-14" })).body.data.tasks.map(t => t.id), [1]);
+    // written that day without a deadline: on no day (a day matches a deadline only)
+    assert.deepEqual((await ctx.run("tasks.list", { date: "2026-11-12" })).body.data.tasks.map(t => t.id), []);
     assert.deepEqual((await ctx.run("tasks.list", { status: "done", from: "2026-11-11", to: "2026-11-11" })).body.data.tasks.map(t => t.id), [3], "finished that day");
     assert.deepEqual((await ctx.run("tasks.list", { space: "dom" })).body.data.tasks.map(t => t.id), [2]);
     assert.deepEqual((await ctx.run("tasks.list", { query: "Matowa" })).body.data.tasks.map(t => t.id), [2]);
@@ -153,7 +155,7 @@ test("tasks.set_status: through the board's move (history, end of the column); C
   try {
     const ambiguous = await ctx.run("tasks.set_status", { task: "kupić", status: "done" });
     assert.deepEqual([ambiguous.status, ambiguous.body.message],
-      [400, "Which task? 1: Kupić olej (ToDo, 2026-11-12); 2: Kupić farbę (ToDo, 2026-11-12). Ask the owner, then give the id."]);
+      [400, "Which task? 1: Kupić olej (ToDo, bez terminu); 2: Kupić farbę (ToDo, bez terminu). Ask the owner, then give the id."]);
     assert.deepEqual(await ctx.run("tasks.set_status", { task: "kosmos", status: "done" }), { status: 404, body: { message: "No task \"kosmos\"" } });
     const archived = await ctx.run("tasks.set_status", { task: "rachunek", status: "todo" });
     assert.match(archived.body.message, /is in the archive .*tasks\.restore_task/);

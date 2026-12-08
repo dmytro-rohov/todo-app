@@ -5,7 +5,7 @@
 //
 //   tasks.add_task      { title, date?, dueDate?, priority?, description?, space?, project? } → a task in ToDo, the day
 //                       said as its deadline (the app's calendar), as the app's own form makes it
-//   tasks.today         {} → the owner's open tasks for today (date or due date today or earlier)
+//   tasks.today         {} → the owner's open tasks for today (due today or overdue; no deadline: on no day)
 //   tasks.list          { date? | from?, to?, status?, space?, project?, query? } → tasks with their ids
 //   tasks.set_status    { task, status } → the task in another board column (the end of it, as the app's status menu)
 //   tasks.update_task   { task, title?, dueDate?, priority?, description?, space?, project?, assignee? }
@@ -102,7 +102,7 @@ function pick(rows, said, { prefer = () => true, what, label }) {
   throw new kit.AssistantError(`No ${what} "${said}"`, 404);
 }
 
-const day = task => (task.dueDate ? `termin ${task.dueDate}` : task.date);
+const day = task => (task.dueDate ? `termin ${task.dueDate}` : "bez terminu");
 const taskLabel = task => `${task.id}: ${task.title} (${STATUS_LABELS[task.status]}, ${day(task)})`;
 
 function warsawDay(now = new Date()) {
@@ -257,15 +257,15 @@ function createTasksAssistant({ pool, config, now = () => new Date() }) {
 
   const today = {
     name: "tasks.today",
-    description: "The owner's open tasks for today (planned for today or earlier, or due by today).",
+    description: "The owner's open tasks for today: due today or overdue (a task without a deadline is not on any day).",
     schema: { type: "object", additionalProperties: false, properties: {} },
     run: async () => {
       const day = warsawDay(now());
       const rows = (await pool.query(
         `SELECT t.title, t.priority FROM tasks t
           WHERE ${visibleTask("t", "$1::integer")} AND NOT t.completed AND t.archived_at IS NULL
-            AND (t.date <= $2::date OR t.due_date <= $2::date)
-          ORDER BY t.priority, t.due_date NULLS LAST, t.id LIMIT ${LIMIT + 1}`, [null, day])).rows;
+            AND t.due_date <= $2::date
+          ORDER BY t.priority, t.due_date, t.id LIMIT ${LIMIT + 1}`, [null, day])).rows;
       const shown = rows.slice(0, LIMIT).map(row => `${row.priority === "P0" || row.priority === "P1" ? "❗ " : ""}${row.title}`);
       const summary = rows.length ? `Na dziś (${rows.length > LIMIT ? `${LIMIT}+` : rows.length}): ${shown.join("; ")}` : "Na dziś nic otwartego.";
       return { summary, data: { day, tasks: rows.slice(0, LIMIT) } };
@@ -281,7 +281,7 @@ function createTasksAssistant({ pool, config, now = () => new Date() }) {
     name: "tasks.list",
     description: "Lists the owner's tasks on the board, with their ids: e.g. \"co mam na jutro\", \"co jest w toku\", "
       + "\"zadania w projekcie Remont\", \"co zrobiłem wczoraj\". Read only. A day or a range matches a task's deadline "
-      + `(or, without one, its day) and, for finished tasks, the day they were finished. At most ${LIST_LIMIT} tasks.`,
+      + `(a task without one is on no day) and, for finished tasks, the day they were finished. At most ${LIST_LIMIT} tasks.`,
     schema: {
       type: "object", additionalProperties: false,
       properties: {
@@ -307,7 +307,7 @@ function createTasksAssistant({ pool, config, now = () => new Date() }) {
       const words = input.query ? lower(input.query).split(/\s+/).filter(Boolean) : [];
       const rows = (await taskRows(pool)).filter(row =>
         (status === "all" || (status === "open" ? row.status !== "done" && row.status !== "planned" : row.status === status))
-        && ((!from && !to) || inRange(row.dueDate ?? row.date) || (row.status === "done" && inRange(row.doneDay)))
+        && ((!from && !to) || inRange(row.dueDate) || (row.status === "done" && inRange(row.doneDay)))
         && (!space || row.spaceId === space.id) && (!project || row.projectId === project.id)
         && words.every(word => `${row.title} ${row.description}`.toLocaleLowerCase("pl").includes(word)));
       const shown = rows.slice(0, LIST_LIMIT);
