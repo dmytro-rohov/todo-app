@@ -25,8 +25,8 @@ async function todayFor(pool, userId, day) {
   return (await pool.query(
     `SELECT t.title FROM tasks t
       WHERE ${visibleTask("t", "$1::integer")} AND NOT t.completed AND t.archived_at IS NULL
-        AND (t.date <= $2::date OR t.due_date <= $2::date)
-      ORDER BY t.priority, t.due_date NULLS LAST, t.id`, [userId, day])).rows.map(row => row.title);
+        AND t.due_date <= $2::date
+      ORDER BY t.priority, t.due_date, t.id`, [userId, day])).rows.map(row => row.title);
 }
 
 // Once per account and day: a restart or a second instance never sends it again (the key holds who and when).
