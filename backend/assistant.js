@@ -39,8 +39,9 @@ const CANDIDATES = 5;
 // The private space said by its kind: these words in their forms, alone or with "space" ("prywatnej", "private space").
 // Always the owner's private space, whatever others name a shared space or a project, so a private task is never
 // published. Any other name with such a word in it ("ПриватБанк", "Prywatne rodzinne") is a name, and only an exact one.
-const PRIVATE_FORMS = "prywatn(?:[yaeią]|ie|ej|ego|emu|ym|ymi|ych)|private|приватн(?:ий|[аеуіо]|ої|ого|ому|им|ій|их|ими)|особист(?:ий|[аеуіо]|ої|ого|ому|им|ій|их|ими)";
-const SPACE_FORMS = "przestrze(?:ń|ni|nią)|space|прост(?:ір|ору|орі|ором)";
+const UK_ENDINGS = "ий|а|е|і|у|о|ого|ої|ому|ій|ою|им|ім|их|ими"; // every case of a Ukrainian adjective, and its adverb
+const PRIVATE_FORMS = `prywatn(?:y|a|e|i|ą|ie|ej|ego|emu|ym|ymi|ych)|private|(?:приватн|особист)(?:${UK_ENDINGS})`;
+const SPACE_FORMS = "przestrze(?:ń|ni|nią)|space|прост(?:ір|ору|орі|ором|орові)";
 const PRIVATE_WORDS = new RegExp(`^(?:(?:${SPACE_FORMS})\\s+)?(?:${PRIVATE_FORMS})(?:\\s+(?:${SPACE_FORMS}))?$`, "iu");
 const PRIVATE_NAME = /(^|\P{L})(prywatn|private|приват|особист)/iu;
 const NONE_WORDS = /^(none|nobody|no one|nikt|nikogo|brak|bez|нікого|ніхто|немає|без)(\s|$)/i;
@@ -67,20 +68,21 @@ function refusal(error) {
 
 // A name the owner said among the rows' names: exact (any letter case), else the only one that starts with it, else
 // (three letters or more) the only one that contains it; otherwise the assistant hears the names there are.
-function named(rows, said) {
+// place: for spaces and projects, where a wrong guess about something private would publish it: only the exact name.
+function named(rows, said, { place = false } = {}) {
   const wanted = lower(said);
   const name = row => row.name.toLocaleLowerCase("pl");
   const exact = rows.filter(row => name(row) === wanted);
-  if (exact.length || PRIVATE_NAME.test(wanted)) return exact; // about something private: never guessed
+  if (exact.length || (place && PRIVATE_NAME.test(wanted))) return exact;
   return [rows.filter(row => name(row).startsWith(wanted)), [...wanted].length >= 3 ? rows.filter(row => name(row).includes(wanted)) : []]
     .find(list => list.length === 1) || [];
 }
 
-// one: the names are the owner's to keep apart (spaces, projects): two of the same name are refused, never guessed.
-function byName(rows, said, what, { one = false } = {}) {
-  const found = named(rows, said);
+// place: also, the names are the owner's to keep apart: two of the same name are refused, never guessed.
+function byName(rows, said, what, { place = false } = {}) {
+  const found = named(rows, said, { place });
   if (!found.length) throw new kit.AssistantError(`Unknown ${what} "${said}". Known: ${rows.map(row => row.name).join(", ")}`);
-  if (one && found.length > 1) throw new kit.AssistantError(`There are ${found.length} ${what}s named "${found[0].name}". Ask the owner to rename one of them in Mytko Tasks`);
+  if (place && found.length > 1) throw new kit.AssistantError(`There are ${found.length} ${what}s named "${found[0].name}". Ask the owner to rename one of them in Mytko Tasks`);
   return found[0];
 }
 
@@ -153,17 +155,17 @@ async function findProject(db, said, space = null) {
     `SELECT p.id, p.name, p.space_id AS "spaceId", s.name AS "spaceName" FROM projects p JOIN spaces s ON s.id = p.space_id
       WHERE p.archived_at IS NULL AND ${visibleProject("p", "$1::integer")} ORDER BY p.position, p.id`, [null])).rows;
   if (!space) {
-    const same = named(projects, said);
+    const same = named(projects, said, { place: true });
     if (new Set(same.map(project => project.spaceId)).size > 1) {
       throw new kit.AssistantError(`Which project "${same[0].name}"? There is one in: ${same.map(project => project.spaceName).join(", ")}. Ask the owner, then give the space too.`);
     }
-    return byName(projects, said, "project", { one: true });
+    return byName(projects, said, "project", { place: true });
   }
   const exact = project => lower(project.name) === lower(said);
   const there = projects.filter(project => project.spaceId === space.id);
   // the exact name first: "Dach" that is only elsewhere is not "Dach garażu" that happens to be here
-  if (there.some(exact) || (named(there, said).length && !projects.some(exact))) return byName(there, said, "project", { one: true });
-  const elsewhere = byName(projects, said, "project");
+  if (there.some(exact) || (named(there, said, { place: true }).length && !projects.some(exact))) return byName(there, said, "project", { place: true });
+  const elsewhere = byName(projects, said, "project", { place: true });
   throw new kit.AssistantError(`Project "${elsewhere.name}" belongs to the space "${elsewhere.spaceName}"`);
 }
 
@@ -174,7 +176,7 @@ async function findSpace(db, said) {
     const { private: id } = await defaultSpaces(db);
     return spaces.find(space => space.id === id) || { id, name: "Prywatne" };
   }
-  return byName(spaces, said, "space", { one: true });
+  return byName(spaces, said, "space", { place: true });
 }
 
 // An assignee by name; "me" is the owner's own entry (made as the app makes it the first time assignees are read).
