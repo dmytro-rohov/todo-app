@@ -39,8 +39,9 @@ const CANDIDATES = 5;
 // The private space said by its kind: these words in their forms, alone or with "space" ("prywatnej", "private space").
 // Always the owner's private space, whatever others name a shared space or a project, so a private task is never
 // published. Any other name with such a word in it ("ПриватБанк", "Prywatne rodzinne") is a name, and only an exact one.
-const UK_ENDINGS = "ий|а|е|і|у|о|ого|ої|ому|ій|ою|им|ім|их|ими"; // every case of a Ukrainian adjective, and its adverb
-const PRIVATE_FORMS = `prywatn(?:y|a|e|i|ą|ie|ej|ego|emu|ym|ymi|ych)|private|(?:приватн|особист)(?:${UK_ENDINGS})`;
+// every case of the adjective and its adverb; the Cyrillic endings are the Ukrainian ones, then the Russian ones
+const CYRILLIC = "ий|а|е|і|у|о|ого|ої|ому|ій|ою|им|ім|их|ими|ый|ая|ое|ые|ой|ую|ом|ым|ых|ыми";
+const PRIVATE_FORMS = `prywatn(?:y|a|e|i|ą|ie|o|ej|ego|emu|ym|ymi|ych)|private(?:ly)?|(?:приватн|особист)(?:${CYRILLIC})`;
 const SPACE_FORMS = "przestrze(?:ń|ni|nią)|space|прост(?:ір|ору|орі|ором|орові)";
 const PRIVATE_WORDS = new RegExp(`^(?:(?:${SPACE_FORMS})\\s+)?(?:${PRIVATE_FORMS})(?:\\s+(?:${SPACE_FORMS}))?$`, "iu");
 const PRIVATE_NAME = /(^|\P{L})(prywatn|private|приват|особист)/iu;
