@@ -141,6 +141,39 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
       if (input.project) assert.equal((await task(secret)).projectId, null, JSON.stringify(input));
       await mineAgain();
     }
+    // a project that only begins with the word is a project; the words with "space" are the private space; another private
+    // expression is never guessed into a shared space that happens to begin with it
+    const bank = await project("ПриватБанк", home);
+    const team = (await call("/api/spaces", "POST", { name: "Private Space Team", color: "#16a34a", shared: true })).body;
+    assert.deepEqual(await place({ project: "приватбанк" }), [home.id, bank.id]);
+    assert.equal((await run("tasks.update_task", { task: "tajna sprawa", project: "ПриватБанк" })).status, 200);
+    assert.equal((await task(secret)).projectId, bank.id);
+    await mineAgain();
+    for (const space of ["private space", "przestrzeń prywatna", "Prywatnej", "приватний простір", "особистому"]) assert.deepEqual(await place({ space }), [priv.id, null], space);
+    // every form of the words, also when a shared space or a project has exactly that name: adding and changing
+    const forms = ["приватною", "особистою", "privately", "приват", "prywat", "privat", "особист", "prywatność", "prywatnosc", "przestrzen prywatna", "приватність", "особистості", "privacy", "приватнім", "особистих", "prywatną", "prywatnymi"];
+    for (const [k, form] of forms.entries()) {
+      if (k < 13) { await call("/api/spaces", "POST", { name: form, color: "#16a34a", shared: true }); await project(form, trap); }
+      for (const input of [{ space: form }, { project: form }]) {
+        assert.deepEqual(await place(input), [priv.id, null], JSON.stringify(input));
+        assert.equal((await run("tasks.update_task", { task: "tajna sprawa", ...input, priority: "P1" })).status, 200, JSON.stringify(input));
+        assert.equal((await task(secret)).spaceId, priv.id, JSON.stringify(input));
+        const listed = await run("tasks.list", input);
+        assert.equal(listed.status, 200, JSON.stringify(input));
+        assert.ok(listed.body.data.tasks.length && listed.body.data.tasks.every(row => row.space === priv.name), JSON.stringify(listed.body));
+      }
+    }
+    assert.deepEqual((await run("tasks.list", { project: "приватбанк" })).body.data.tasks.map(row => row.project), ["ПриватБанк"]);
+    await mineAgain();
+    await call("/api/spaces", "POST", { name: "My Privat Team", color: "#16a34a", shared: true });
+    await call("/api/spaces", "POST", { name: "Мій приват разом", color: "#16a34a", shared: true });
+    await project("Mój prywat razem", trap);
+    for (const input of [{ space: "private space te" }, { space: "my private" }, { space: "my privat" }, { project: "mój prywat" }, { space: "мій приват" }, { project: "приватб" }]) {
+      assert.equal((await run("tasks.add_task", { title: "Nie zapisuj", ...input })).status, 400, JSON.stringify(input));
+      assert.equal((await run("tasks.update_task", { task: "tajna sprawa", ...input })).status, 400, JSON.stringify(input));
+      assert.equal((await run("tasks.list", input)).status, 400, JSON.stringify(input));
+    }
+    assert.deepEqual(await place({ space: "private space team" }), [team.id, null], "the exact name");
     // the private word as the project with a shared space: a contradiction, refused by every tool, nothing written
     for (const [tool, input] of [["add_task", { title: "Nie zapisuj" }], ["update_task", { task: "tajna sprawa" }], ["list", {}]]) {
       const answer = await run(`tasks.${tool}`, { ...input, project: "prywatne", space: "Dom" });
