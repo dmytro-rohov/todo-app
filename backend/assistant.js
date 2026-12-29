@@ -41,7 +41,8 @@ const CANDIDATES = 5;
 // published. Any other name with such a word in it ("ПриватБанк", "Prywatne rodzinne") is a name, and only an exact one.
 // every case of the adjective and its adverb; the Cyrillic endings are the Ukrainian ones, then the Russian ones
 const CYRILLIC = "ий|а|е|і|у|о|ого|ої|ому|ій|ою|им|ім|их|ими|ый|ая|ое|ые|ой|ую|ом|ым|ых|ыми";
-const PRIVATE_FORMS = `prywatn(?:y|a|e|i|ą|ie|o|ej|ego|emu|ym|ymi|ych)|private(?:ly)?|(?:приватн|особист)(?:${CYRILLIC})`;
+const PRIVATE_FORMS = "prywat(?:n(?:y|a|e|i|ą|ie|o|ej|ego|emu|ym|ymi|ych)?)?|privat(?:e(?:ly)?)?"
+  + `|приват(?:у|і|ом|н(?:${CYRILLIC})?)?|особист(?:${CYRILLIC})?`; // the bare stems too: "prywat", "приват"
 const SPACE_FORMS = "przestrze(?:ń|ni|nią)|space|прост(?:ір|ору|орі|ором|орові)";
 const PRIVATE_WORDS = new RegExp(`^(?:(?:${SPACE_FORMS})\\s+)?(?:${PRIVATE_FORMS})(?:\\s+(?:${SPACE_FORMS}))?$`, "iu");
 const PRIVATE_NAME = /(^|\P{L})(prywatn|private|приват|особист)/iu;
