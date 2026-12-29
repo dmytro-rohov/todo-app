@@ -101,15 +101,17 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     assert.equal(all.status, 200, JSON.stringify(all.body));
     assert.deepEqual(all.body.data.tasks.map(t => t.id), [paint.id, oil.id], "open: not done, not a long-term plan; by day");
     assert.deepEqual(all.body.data.tasks[1], { id: oil.id, title: "Kupić olej", status: "todo", date: "2026-11-12", dueDate: "2026-11-14", priority: "P1", space: "Prywatne", project: null });
-    assert.equal(all.body.summary, "Zadania (2): Kupić farbę (ToDo, 2026-11-12, Dom › Remont); ❗ Kupić olej (ToDo, termin 2026-11-14, Prywatne)");
+    assert.equal(all.body.summary, "Zadania (2): Kupić farbę (ToDo, bez terminu, Dom › Remont); ❗ Kupić olej (ToDo, termin 2026-11-14, Prywatne)");
     assert.deepEqual((await run("tasks.list", { date: "2026-11-14" })).body.data.tasks.map(t => t.id), [oil.id], "the deadline, not the day it was written");
-    assert.deepEqual((await run("tasks.list", { from: "2026-11-09", to: "2026-11-13" })).body.data.tasks.map(t => t.id), [paint.id]);
-    const done = await run("tasks.list", { status: "done", date: "2026-11-12" });
+    assert.deepEqual((await run("tasks.list", { from: "2026-11-09", to: "2026-11-13" })).body.data.tasks.map(t => t.id), [], "a task without a deadline is on no day");
+    // the database finishes it now, whatever day the assistant believes it is
+    const finishedOn = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+    const done = await run("tasks.list", { status: "done", date: finishedOn });
     assert.deepEqual(done.body.data.tasks.map(t => t.id), [call1.id], "finished that day");
     assert.deepEqual((await run("tasks.list", { status: "planned" })).body.data.tasks.map(t => t.id), [plan.id]);
     assert.equal((await run("tasks.list", { status: "all" })).body.data.total, 4);
     const inProject = await run("tasks.list", { project: "remont" });
-    assert.equal(inProject.body.summary, "Zadania (1): Kupić farbę (ToDo, 2026-11-12)");
+    assert.equal(inProject.body.summary, "Zadania (1): Kupić farbę (ToDo, bez terminu)");
     assert.deepEqual((await run("tasks.list", { space: "prywatne" })).body.data.tasks.map(t => t.id), [oil.id]);
     assert.deepEqual((await run("tasks.list", { query: "MATOWA" })).body.data.tasks.map(t => t.id), [paint.id], "the description too");
     assert.equal((await run("tasks.list", { query: "nic takiego" })).body.summary, "Brak takich zadań.");
@@ -125,7 +127,7 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
 
     const ambiguous = await run("tasks.set_status", { task: "kupić", status: "done" });
     assert.equal(ambiguous.status, 400);
-    assert.match(ambiguous.body.message, new RegExp(`^Which task\\? ${oil.id}: Kupić olej \\(ToDo, 2026-11-12\\); ${paint.id}: Kupić farbę`));
+    assert.match(ambiguous.body.message, new RegExp(`^Which task\\? ${oil.id}: Kupić olej \\(ToDo, bez terminu\\); ${paint.id}: Kupić farbę`));
     assert.equal((await run("tasks.set_status", { task: "kosmos", status: "done" })).status, 404);
 
     const finished = await run("tasks.set_status", { task: "kupić ol", status: "done" });
@@ -271,7 +273,9 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     const tools = (await ask("/tools")).body;
     assert.deepEqual(tools.tools.map(t => t.name), ["tasks.add_task", "tasks.today", "tasks.list", "tasks.set_status", "tasks.update_task",
       "tasks.restore_task", "tasks.add_note", "tasks.add_subtask", "tasks.set_subtask"]);
-    assert.deepEqual({ ...tools.context, spaces: [...tools.context.spaces].sort() },
+    const { tasks: open, ...context } = tools.context; // the open tasks too: Home's planner picks the one meant
+    assert.ok(Array.isArray(open));
+    assert.deepEqual({ ...context, spaces: [...context.spaces].sort() },
       { today: "2026-11-12", spaces: ["Dom", "Praca", "Prywatne"], projects: [{ name: "Remont", space: "Dom" }], assignees: ["Ania"] }, "spaces in the app's order");
   });
 });
