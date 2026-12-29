@@ -117,6 +117,22 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     assert.equal(which.status, 400);
     assert.match(which.body.message, /^Which project "Ogród"\? There is one in: .*Dom rodzinny/);
 
+    // the exact name wins over a longer one that happens to be here; two of the same name are refused and nothing is written
+    await project("Dach garażu", home);
+    await project("Taras", home); await project("Taras", home);
+    await call("/api/spaces", "POST", { name: "Działka", color: "#16a34a" }); await call("/api/spaces", "POST", { name: "Działka", color: "#0ea5e9" });
+    const before = (await call("/api/tasks")).body.length;
+    for (const [input, message] of [[{ project: "dach", space: "Dom" }, /^Project "Dach" belongs to the space "Dom rodzinny"$/],
+      [{ project: "taras", space: "Dom" }, /^There are 2 projects named "Taras"/], [{ project: "taras" }, /^There are 2 projects named "Taras"/], [{ space: "działka" }, /^There are 2 spaces named "Działka"/]]) {
+      const answer = await run("tasks.add_task", { title: "Nie zapisuj", ...input });
+      assert.equal(answer.status, 400, JSON.stringify(answer.body));
+      assert.match(answer.body.message, message);
+      assert.equal((await run("tasks.update_task", { task: "róże", ...input })).status, 400);
+    }
+    assert.equal((await call("/api/tasks")).body.length, before);
+    assert.equal((await task(added.body.data.id)).projectId, there.id, "not moved either");
+    assert.equal((await run("tasks.add_task", { title: "Naprawić bramę", project: "dach gar", space: "Dom" })).status, 200, "a part of the name is enough when it is clear");
+
     // "Dom" is not "Dom rodzinny": a project that is only there is refused, nothing lands in the wrong space
     const wrong = await run("tasks.add_task", { title: "Naprawić rynnę", project: "dach", space: "Dom" });
     assert.deepEqual([wrong.status, wrong.body.message], [400, "Project \"Dach\" belongs to the space \"Dom rodzinny\""]);

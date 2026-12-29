@@ -64,15 +64,18 @@ function refusal(error) {
 function named(rows, said) {
   const wanted = lower(said);
   const name = row => row.name.toLocaleLowerCase("pl");
-  return rows.find(row => name(row) === wanted)
-    || [rows.filter(row => name(row).startsWith(wanted)), [...wanted].length >= 3 ? rows.filter(row => name(row).includes(wanted)) : []]
-      .find(list => list.length === 1)?.[0];
+  const exact = rows.filter(row => name(row) === wanted);
+  if (exact.length) return exact;
+  return [rows.filter(row => name(row).startsWith(wanted)), [...wanted].length >= 3 ? rows.filter(row => name(row).includes(wanted)) : []]
+    .find(list => list.length === 1) || [];
 }
 
-function byName(rows, said, what) {
-  const match = named(rows, said);
-  if (!match) throw new kit.AssistantError(`Unknown ${what} "${said}". Known: ${rows.map(row => row.name).join(", ")}`);
-  return match;
+// one: the names are the owner's to keep apart (spaces, projects): two of the same name are refused, never guessed.
+function byName(rows, said, what, { one = false } = {}) {
+  const found = named(rows, said);
+  if (!found.length) throw new kit.AssistantError(`Unknown ${what} "${said}". Known: ${rows.map(row => row.name).join(", ")}`);
+  if (one && found.length > 1) throw new kit.AssistantError(`There are ${found.length} ${what}s named "${found[0].name}". Ask the owner to rename one of them in Mytko Tasks`);
+  return found[0];
 }
 
 // The rows (with a title) the owner may mean by `said`: the one with that id, else, among the preferred rows first and
@@ -143,15 +146,19 @@ async function findProject(db, said, space = null) {
   const projects = (await db.query(
     `SELECT p.id, p.name, p.space_id AS "spaceId", s.name AS "spaceName" FROM projects p JOIN spaces s ON s.id = p.space_id
       WHERE p.archived_at IS NULL AND ${visibleProject("p", "$1::integer")} ORDER BY p.position, p.id`, [null])).rows;
-  const there = space && named(projects.filter(project => project.spaceId === space.id), said);
-  if (there) return there;
-  const same = projects.filter(project => lower(project.name) === lower(said));
-  if (!space && same.length > 1) {
-    throw new kit.AssistantError(`Which project "${same[0].name}"? There is one in: ${same.map(project => project.spaceName).join(", ")}. Ask the owner, then give the space too.`);
+  if (!space) {
+    const same = named(projects, said);
+    if (new Set(same.map(project => project.spaceId)).size > 1) {
+      throw new kit.AssistantError(`Which project "${same[0].name}"? There is one in: ${same.map(project => project.spaceName).join(", ")}. Ask the owner, then give the space too.`);
+    }
+    return byName(projects, said, "project", { one: true });
   }
-  const project = byName(projects, said, "project");
-  if (space) throw new kit.AssistantError(`Project "${project.name}" belongs to the space "${project.spaceName}"`);
-  return project;
+  const exact = project => lower(project.name) === lower(said);
+  const there = projects.filter(project => project.spaceId === space.id);
+  // the exact name first: "Dach" that is only elsewhere is not "Dach garażu" that happens to be here
+  if (there.some(exact) || (named(there, said).length && !projects.some(exact))) return byName(there, said, "project", { one: true });
+  const elsewhere = byName(projects, said, "project");
+  throw new kit.AssistantError(`Project "${elsewhere.name}" belongs to the space "${elsewhere.spaceName}"`);
 }
 
 // A space by name; the private words name the owner's private space.
@@ -161,7 +168,7 @@ async function findSpace(db, said) {
     const { private: id } = await defaultSpaces(db);
     return spaces.find(space => space.id === id) || { id, name: "Prywatne" };
   }
-  return byName(spaces, said, "space");
+  return byName(spaces, said, "space", { one: true });
 }
 
 // An assignee by name; "me" is the owner's own entry (made as the app makes it the first time assignees are read).
