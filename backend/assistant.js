@@ -184,19 +184,35 @@ async function findAssignee(db, said) {
   return byName(rows, said, "assignee");
 }
 
-// Where the owner's task goes: { spaceId, projectId, space, project, label }: the owner's private space unless a space
-// or a project is named (a project brings its own space; a space named with it must be that one).
-async function destination(db, input) {
+// The place the owner said, one rule for every tool: { space, project } (rows; project null: none) or null when neither is
+// said. A project brings its own space, and a space named with it must be that one. A private word is the private space,
+// also when it is given as the project; with another space it contradicts itself and is refused.
+async function saidPlace(db, input) {
   const said = value => (typeof value === "string" ? value.trim() : "");
   const project = said(input.project);
   const space = said(input.space) ? await findSpace(db, input.space) : null;
-  if (project && !PRIVATE_WORDS.test(project)) { // "prywatne" said as the project: no project, the private space
-    const found = await findProject(db, project, space);
-    return { spaceId: found.spaceId, projectId: found.id, space: found.spaceName, project: found.name, label: `${found.spaceName} › ${found.name}` };
+  if (project && PRIVATE_WORDS.test(project)) {
+    const own = await findSpace(db, project);
+    if (space && space.id !== own.id) {
+      throw new kit.AssistantError(`"${project}" is the owner's private space, not a project in "${space.name}". Ask the owner which one is meant`);
+    }
+    return { space: own, project: null };
   }
+  if (project) {
+    const found = await findProject(db, project, space);
+    return { space: { id: found.spaceId, name: found.spaceName }, project: found };
+  }
+  return space && { space, project: null };
+}
+
+const placeLabel = ({ space, project }) => (project ? `${space.name} › ${project.name}` : space.name);
+
+// Where a new task goes: { spaceId, projectId, space, project, label }: the owner's private space unless another is said.
+async function destination(db, input) {
+  const place = await saidPlace(db, input);
   const { private: privateSpace } = await defaultSpaces(db);
-  if (space && space.id !== privateSpace) return { spaceId: space.id, projectId: null, space: space.name, project: null, label: space.name };
-  return { spaceId: privateSpace ?? null, projectId: null, space: null, project: null, label: "" };
+  if (!place || (!place.project && place.space.id === privateSpace)) return { spaceId: privateSpace ?? null, projectId: null, space: null, project: null, label: "" };
+  return { spaceId: place.space.id, projectId: place.project?.id ?? null, space: place.space.name, project: place.project?.name ?? null, label: placeLabel(place) };
 }
 
 // The next task below this one in its column (where Cofnij puts it back), as the board's own Cofnij does.
@@ -318,8 +334,7 @@ function createTasksAssistant({ pool, config, now = () => new Date() }) {
       const to = input.date || input.to || null;
       if (from && to && from > to) throw new kit.AssistantError("from is after to");
       const status = input.status || "open";
-      const space = input.space ? await findSpace(pool, input.space) : null;
-      const project = input.project ? await findProject(pool, input.project, space) : null;
+      const { space = null, project = null } = await saidPlace(pool, input) || {};
       const inRange = when => Boolean(when) && (!from || when >= from) && (!to || when <= to);
       const words = input.query ? lower(input.query).split(/\s+/).filter(Boolean) : [];
       const rows = (await taskRows(pool)).filter(row =>
@@ -390,19 +405,14 @@ function createTasksAssistant({ pool, config, now = () => new Date() }) {
       const said = {};
       for (const key of ["title", "description", "priority"]) if (input[key] !== undefined) body[key] = input[key];
       if (input.dueDate !== undefined) body.dueDate = input.dueDate === "none" ? null : input.dueDate;
-      if (input.project !== undefined && NONE_WORDS.test(input.project.trim())) {
-        body.projectId = null;
-      } else if (input.project !== undefined) {
-        const project = await findProject(pool, input.project, input.space === undefined ? null : await findSpace(pool, input.space));
-        body.projectId = project.id;
-        if (input.space !== undefined) body.spaceId = project.spaceId; // the app checks both together when it writes
-        said.place = `${project.spaceName} › ${project.name}`;
+      const noProject = input.project !== undefined && NONE_WORDS.test(input.project.trim());
+      const place = await saidPlace(pool, noProject ? { space: input.space } : input);
+      if (place) {
+        body.spaceId = place.space.id; // with the project too: the app checks both together when it writes
+        if (place.project) body.projectId = place.project.id;
+        said.place = placeLabel(place);
       }
-      if (input.space !== undefined && body.projectId == null) {
-        const space = await findSpace(pool, input.space);
-        body.spaceId = space.id;
-        said.place = space.name;
-      }
+      if (noProject || (place && input.project?.trim() && !place.project)) body.projectId = null;
       if (input.assignee !== undefined) {
         const assignee = NONE_WORDS.test(input.assignee.trim()) ? null : await findAssignee(pool, input.assignee);
         body.assigneeId = assignee ? assignee.id : null;

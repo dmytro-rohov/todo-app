@@ -131,7 +131,23 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     // even when a shared space or a project has exactly that name: what is private is never published
     const trap = (await call("/api/spaces", "POST", { name: "Private", color: "#16a34a", shared: true })).body;
     await project("Prywatne", trap);
-    for (const input of [{ space: "private" }, { project: "prywatne" }]) assert.deepEqual(await place(input), [priv.id, null], JSON.stringify(input));
+    const secret = (await run("tasks.add_task", { title: "Tajna sprawa", project: "Ogród", space: "Prywatne" })).body.data.id;
+    const mineAgain = async () => assert.equal((await run("tasks.update_task", { task: "tajna sprawa", project: "ogród", space: "Prywatne" })).status, 200);
+    for (const input of [{ space: "private" }, { project: "prywatne" }, { project: "prywatne", space: "prywatne" }]) {
+      assert.deepEqual(await place(input), [priv.id, null], JSON.stringify(input));
+      const moved = await run("tasks.update_task", { task: "tajna sprawa", ...input });
+      if (input.project) assert.equal(moved.status, 200, JSON.stringify(moved.body));
+      assert.equal((await task(secret)).spaceId, priv.id, JSON.stringify(input));
+      if (input.project) assert.equal((await task(secret)).projectId, null, JSON.stringify(input));
+      await mineAgain();
+    }
+    // the private word as the project with a shared space: a contradiction, refused by every tool, nothing written
+    for (const [tool, input] of [["add_task", { title: "Nie zapisuj" }], ["update_task", { task: "tajna sprawa" }], ["list", {}]]) {
+      const answer = await run(`tasks.${tool}`, { ...input, project: "prywatne", space: "Dom" });
+      assert.equal(answer.status, 400, `${tool} ${JSON.stringify(answer.body)}`);
+      assert.match(answer.body.message, /^"prywatne" is the owner's private space, not a project in "Dom"/);
+    }
+    assert.deepEqual([(await task(secret)).spaceId, (await task(secret)).projectId], [priv.id, mine.id]);
 
     // the exact name wins over a longer one that happens to be here; two of the same name are refused and nothing is written
     await project("Dach garażu", home);
