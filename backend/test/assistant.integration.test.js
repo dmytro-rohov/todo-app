@@ -165,7 +165,10 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     }
     assert.deepEqual((await run("tasks.list", { project: "приватбанк" })).body.data.tasks.map(row => row.project), ["ПриватБанк"]);
     await mineAgain();
-    for (const input of [{ space: "private space te" }, { space: "my private" }, { project: "приватб" }]) {
+    await call("/api/spaces", "POST", { name: "My Privat Team", color: "#16a34a", shared: true });
+    await call("/api/spaces", "POST", { name: "Мій приват разом", color: "#16a34a", shared: true });
+    await project("Mój prywat razem", trap);
+    for (const input of [{ space: "private space te" }, { space: "my private" }, { space: "my privat" }, { project: "mój prywat" }, { space: "мій приват" }, { project: "приватб" }]) {
       assert.equal((await run("tasks.add_task", { title: "Nie zapisuj", ...input })).status, 400, JSON.stringify(input));
       assert.equal((await run("tasks.update_task", { task: "tajna sprawa", ...input })).status, 400, JSON.stringify(input));
       assert.equal((await run("tasks.list", input)).status, 400, JSON.stringify(input));

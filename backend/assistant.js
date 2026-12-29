@@ -41,11 +41,15 @@ const CANDIDATES = 5;
 // published. Any other name with such a word in it ("ПриватБанк", "Prywatne rodzinne") is a name, and only an exact one.
 // every case of the adjective and its adverb; the Cyrillic endings are the Ukrainian ones, then the Russian ones
 const CYRILLIC = "ий|а|е|і|у|о|ого|ої|ому|ій|ою|им|ім|их|ими|ый|ая|ое|ые|ой|ую|ом|ым|ых|ыми";
-const PRIVATE_FORMS = "prywat(?:n(?:y|a|e|i|ą|ie|o|ej|ego|emu|ym|ymi|ych)?)?|privat(?:e(?:ly)?)?"
-  + `|приват(?:у|і|ом|н(?:${CYRILLIC})?)?|особист(?:${CYRILLIC})?`; // the bare stems too: "prywat", "приват"
+// stem → its endings (none: the bare stem, "prywat", "приват"); both patterns below are made of this one list
+const PRIVATE_STEMS = {
+  prywat: "n(?:y|a|e|i|ą|ie|o|ej|ego|emu|ym|ymi|ych)?", privat: "e(?:ly)?",
+  приват: `у|і|ом|н(?:${CYRILLIC})?`, особист: CYRILLIC
+};
+const PRIVATE_FORMS = Object.entries(PRIVATE_STEMS).map(([stem, endings]) => `${stem}(?:${endings})?`).join("|");
 const SPACE_FORMS = "przestrze(?:ń|ni|nią)|space|прост(?:ір|ору|орі|ором|орові)";
 const PRIVATE_WORDS = new RegExp(`^(?:(?:${SPACE_FORMS})\\s+)?(?:${PRIVATE_FORMS})(?:\\s+(?:${SPACE_FORMS}))?$`, "iu");
-const PRIVATE_NAME = /(^|\P{L})(prywatn|private|приват|особист)/iu;
+const PRIVATE_NAME = new RegExp(`(^|\\P{L})(${Object.keys(PRIVATE_STEMS).join("|")})`, "iu");
 const NONE_WORDS = /^(none|nobody|no one|nikt|nikogo|brak|bez|нікого|ніхто|немає|без)(\s|$)/i;
 const ME_WORDS = /^(me|myself|ja|mnie|я|мене|мені)$/i;
 // the board's column names (frontend/js/app/logic.js STATUS_LABELS), for the owner's summaries
