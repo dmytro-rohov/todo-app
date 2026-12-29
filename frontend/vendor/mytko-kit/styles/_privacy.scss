@@ -1,0 +1,14 @@
+// Mytko Kit: the privacy policy (privacy.js, 0.22.0); since 0.24.0 the look of every legal text (_legal.scss).
+//   kit.privacy       the policy privacyHtml() gives (.privacy), in the app's components layer; an app without Sass
+//                     links styles/dist/privacy.css (npm run css) instead
+//   kit.privacy-page  the stand-alone page of privacyDocument() (body.privacy-page), in the base layer after the tokens:
+//                     privacy/dist/privacy.css (npm run privacy) is tokens + page + policy for the static pages
+@use "legal";
+
+@mixin privacy {
+    @include legal.legal(privacy);
+}
+
+@mixin privacy-page {
+    @include legal.legal-page(privacy);
+}

@@ -1,0 +1,38 @@
+// Mytko Kit: the loader (loader.js, 0.26.0): one spinning circle wherever something loads, so every Mytko page waits the
+// same way. Content still to come (a page, a tab, a panel) shows .loader: the circle alone in the middle of the space the
+// content will take, its words for screen readers only (.loader--text shows them under the circle, .loader__hint a
+// quieter second line); .loader--page puts it in the middle of the screen (a page's first load, before any content), and
+// .loader--compact suits a narrow panel. A button or a line at work shows the circle alone: .spinner (--xs inside text,
+// --lg on its own). Part of kit.components (kit.shell-frame's spinner until 0.25.0); an app without Sass links
+// styles/dist/loader.css (npm run css) instead: it needs the Mytko tokens (--accent, --border-strong, --muted).
+@mixin loader {
+    .spinner {
+        display: inline-block; flex: none; width: 1.5rem; height: 1.5rem; border: 0.15625rem solid var(--border-strong); border-top-color: var(--accent);
+        border-radius: 50%; vertical-align: middle; animation: mytko-spin .8s linear infinite;
+        &--xs { width: 0.75rem; height: 0.75rem; border-width: 0.125rem; }
+        &--lg { width: 2.75rem; height: 2.75rem; border-width: 0.1875rem; }
+    }
+    @keyframes mytko-spin { to { transform: rotate(360deg); } }
+
+    // The words stay for screen readers (role="status" reads them) unless the loader shows them.
+    .loader {
+        position: relative; display: grid; place-items: center; align-content: center; gap: 0.375rem; min-height: 12rem; padding: 2rem 1rem;
+        color: var(--muted); text-align: center;
+        &__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        &--text &__label { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; margin-top: 0.5rem; color: var(--text); font-weight: 700; }
+        &__hint { max-width: 28rem; font-size: 0.875rem; }
+        &--compact { min-height: 6rem; padding: 1.25rem 1rem; }
+        // In the middle of the screen whatever the page around it: the top bar and the footer keep their places, and
+        // nothing under it is covered for clicks.
+        &--page { position: fixed; inset: 0; z-index: 1; min-height: 0; padding: 1rem; pointer-events: none; }
+    }
+
+    // A load that ends at once shows nothing: the circle comes in after a moment.
+    @media (prefers-reduced-motion: no-preference) {
+        .loader { animation: mytko-loader-in .25s ease .2s both; }
+    }
+    @keyframes mytko-loader-in { from { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) {
+        .spinner { animation-duration: 2.4s; }
+    }
+}

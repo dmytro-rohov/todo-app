@@ -1,0 +1,14 @@
+// The stand-alone terms of service pages (terms.js: termsDocument): the Mytko tokens, the page and the terms, nothing
+// else. Compiled into terms/dist/terms.css next to the pages by npm run terms (tools/build-terms.mjs; a test checks it
+// is up to date).
+@use "index" as kit;
+@layer reset, base, components, views, auth, device;
+
+@layer base {
+    @include kit.tokens;
+    @include kit.terms-page;
+}
+
+@layer components {
+    @include kit.terms;
+}

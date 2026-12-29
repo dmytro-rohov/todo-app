@@ -9,9 +9,9 @@
 //   export * from "../vendor/mytko-kit/js/core.js";
 //
 // Kit modules never import app code; the app imports them (../vendor/mytko-kit/js/<module>.js: core, ui, icons, http,
-// shell, login, accounts) and passes what they need (views, the account, callbacks). The older module paths (config.js,
+// shell, login, accounts, email-code, …) and passes what they need (views, the account, callbacks). The older module paths (config.js,
 // i18n.js, helpers.js, paint.js, kit.js, …) still work: each re-exports from the module it is now part of.
-import { uk as kitUk, pl as kitPl } from "../locales/texts.js";
+import { uk as kitUk, pl as kitPl, en as kitEn } from "../locales/texts.js";
 
 // ---- config.js --------------------------------------------------------------------------------------------------------
 
@@ -24,9 +24,9 @@ let current = Object.freeze({ id: "app", name: "Mytko", short: "", features: [],
 
 // features: [{ icon: "<kit icon name>", key: "hero.f1" }, …] — each key has .title and .text in the app's texts.
 // contact: an e-mail address the login screen's help offers to people without an account (optional).
-export function configureApp({ id, name, short, features = [], contact = null }) {
+export function configureApp({ id, name, short, features = [], contact = null, mark = false }) {
   if (typeof id !== "string" || !APP_ID.test(id) || typeof name !== "string" || !name) throw new Error("configureApp needs { id, name }");
-  current = Object.freeze({ id, name, short: short ?? name.replace(/^Mytko\s+/, ""), features: Object.freeze([...features]), contact });
+  current = Object.freeze({ id, name, short: short ?? name.replace(/^Mytko\s+/, ""), features: Object.freeze([...features]), contact, mark: Boolean(mark) });
   return current;
 }
 
@@ -133,6 +133,17 @@ export function t(key, params = {}) {
   return value.replace(/\{(\w+)\}/g, (match, name) => (name in values ? String(values[name]) : match));
 }
 
+// The words of one component (0.15.0; the e-mail code dialog, the file field): without lang the app's language through
+// t() (the app's own words over the kit's); with lang ("uk" | "pl" | "en") that language alone, for an app outside the
+// kit's i18n (English only has the keys of these components; an unknown language is Ukrainian, the kit's default);
+// `own` ({ key: words }) over either. say(key, params) fills {name} placeholders (no plural forms with lang).
+export function componentTexts(lang = null, own = {}) {
+  const fill = (value, params) => String(value).replace(/\{(\w+)\}/g, (match, name) => (name in params ? String(params[name]) : match));
+  if (!lang) return (key, params = {}) => (Object.hasOwn(own, key) ? fill(own[key], params) : t(key, params));
+  const words = { ...({ uk: kitUk, pl: kitPl, en: kitEn }[lang] ?? kitUk), ...own };
+  return (key, params = {}) => fill(words[key] ?? key, params);
+}
+
 // The merged texts of one language (tests: every key the code asks for exists).
 export function dictionary(lang = "uk") {
   return DICTIONARIES[lang];
@@ -162,7 +173,7 @@ export function appMessages() {
 
 // ---- kit.js -----------------------------------------------------------------------------------------------------------
 
-export const KIT_VERSION = "0.13.1";
+export const KIT_VERSION = "0.41.0";
 
 // id, name, short, features, contact: configureApp. locales: { uk, pl } (the app's texts). messages: the app's server
 // messages -> text keys (addMessages; http.js shows them).

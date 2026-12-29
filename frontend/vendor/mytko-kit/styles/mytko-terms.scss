@@ -1,0 +1,10 @@
+// The terms of service alone (terms.js: termsHtml), for an app without Sass: compiled into dist/terms.css by npm run css
+// (tools/build-css.mjs; a test checks it is up to date). The privacy policy's look (_legal.scss); colours from the Mytko
+// tokens when the page has them; the layers are declared in the Mytko order, so the sheet may be linked before or after
+// the app's own.
+@use "index" as kit;
+@layer reset, base, components, views, auth, device;
+
+@layer components {
+    @include kit.terms;
+}

@@ -1,0 +1,14 @@
+// The stand-alone privacy policy pages (privacy.js: privacyDocument): the Mytko tokens, the page and the policy, nothing
+// else. Compiled into privacy/dist/privacy.css next to the pages by npm run privacy (tools/build-privacy.mjs; a test
+// checks it is up to date).
+@use "index" as kit;
+@layer reset, base, components, views, auth, device;
+
+@layer base {
+    @include kit.tokens;
+    @include kit.privacy-page;
+}
+
+@layer components {
+    @include kit.privacy;
+}

@@ -1,0 +1,358 @@
+// Mytko Kit: the calm look's pieces (0.34.0). The colours, radii and fonts are tokens (look-calm.css + look-calm-fonts.css);
+// these mixins are the shapes: what a menu item, a button, a floating bar or a state mark looks like in this look.
+//
+// Every calm-* mixin below except calm-look, calm-pac and calm-intro writes declarations only, so an app with its own class names
+// (Mytko Workflow's React shell) puts them on those: `.nav-link { @include kit.calm-nav-item; }`. calm-look puts the
+// same pieces on the kit's own classes, for an app built on the kit's shell and components.
+//
+// The owner's rules this look keeps: the current menu item is green text and a thin line, never a filled pill; links and
+// buttons get their size from padding, never from height or min-height; an icon on a green fill is light; Pac-Man means
+// one thing only, "something is happening now".
+
+// The app's ground: the page around, the frame with its dots. The frame lies over the window's edges (fixed, never in
+// the way of clicks), so the page scrolls as before and passes under the rounded corners.
+@mixin calm-ground {
+    background: radial-gradient(circle at 1px 1px, var(--dots) 1px, transparent 0) 0 0 / 1.75rem 1.75rem, var(--bg);
+}
+@mixin calm-frame($gap: 0.5rem) {
+    content: ""; position: fixed; z-index: 40; inset: $gap; border: 1px solid var(--border); border-radius: var(--radius-xl);
+    box-shadow: 0 0 0 3rem var(--page); pointer-events: none;
+}
+
+@mixin calm-panel {
+    border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface); box-shadow: none;
+}
+
+// ---- menu ---------------------------------------------------------------------------------------------------------
+@mixin calm-nav-title {
+    color: var(--muted); font: 600 0.8125rem/1.5 var(--font); letter-spacing: 0; text-transform: none;
+}
+@mixin calm-nav-item {
+    position: relative; display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 0; padding: 0.4375rem 0.625rem;
+    border: 0; border-radius: var(--radius-sm); background: none; color: var(--text); font-size: 1rem; font-weight: 500; line-height: 1.5; text-align: left; text-decoration: none;
+}
+@mixin calm-nav-item-hover { background: var(--surface-2); color: var(--text); }
+// $line: where the thin line starts, under the first letter of the name (after the icon)
+@mixin calm-nav-item-active($line: 2.625rem) {
+    background: none; color: var(--accent-text); font-weight: 650;
+    &::after { content: ""; position: absolute; left: $line; bottom: 0.25rem; width: 1.75rem; height: 2px; border-radius: 2px; background: currentcolor; }
+}
+
+// ---- buttons ------------------------------------------------------------------------------------------------------
+@mixin calm-button {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 0; padding: 0.625rem 1.125rem;
+    border: 1px solid var(--border-strong); border-radius: var(--control-radius); background: var(--surface); box-shadow: none; color: var(--text);
+    font-size: 1rem; font-weight: 650; line-height: 1.5; text-decoration: none; white-space: nowrap; transition: background-color .2s, filter .2s, scale .15s;
+}
+@mixin calm-button-main {
+    border-color: transparent; background: linear-gradient(90deg, var(--accent-from), var(--accent-to)); color: var(--accent-contrast);
+}
+@mixin calm-button-small { padding: 0.3125rem 0.875rem; border-radius: 0.875rem; font-size: 0.9375rem; }
+
+// ---- a filter chip, a state pill, a round state mark ----------------------------------------------------------------
+@mixin calm-chip {
+    display: inline-flex; align-items: center; gap: 0.4375rem; min-height: 0; padding: 0.3125rem 0.75rem; border: 1px solid var(--border-strong);
+    border-radius: 1rem; background: none; box-shadow: none; color: var(--text); font-size: 0.9375rem; font-weight: 550; line-height: 1.5; white-space: nowrap;
+}
+@mixin calm-chip-on { border-color: var(--accent-text); background: var(--accent-soft); color: var(--accent-text); }
+@mixin calm-pill {
+    display: inline-flex; align-items: center; gap: 0.375rem; min-height: 0; padding: 0.125rem 0.625rem; border: 0; border-radius: 1rem; background: var(--surface-2); color: var(--muted);
+    font-size: 0.875rem; font-weight: 600; line-height: 1.5; white-space: nowrap;
+}
+// $tone: accent, success, warning, danger
+@mixin calm-pill-tone($tone) {
+    background: var(--#{$tone}-soft); color: if($tone == accent, var(--accent-text), var(--#{$tone}));
+}
+@mixin calm-mark {
+    display: grid; place-items: center; flex: none; width: 1.625rem; height: 1.625rem; border-radius: 50%; background: var(--surface-3); color: var(--text);
+}
+
+// ---- tabs under a heading ------------------------------------------------------------------------------------------
+@mixin calm-tab {
+    position: relative; min-height: 0; padding: 0.5rem 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--muted);
+    font-size: 1rem; font-weight: 600; line-height: 1.5; text-decoration: none;
+}
+@mixin calm-tab-on {
+    background: none; color: var(--accent-text);
+    &::after { content: ""; position: absolute; inset: auto 0 -1px; height: 3px; border-radius: 3px; background: currentcolor; }
+}
+
+// ---- the phone's tab bar: a floating card ---------------------------------------------------------------------------
+@mixin calm-tabbar {
+    inset: auto 0.5rem calc(0.5rem + env(safe-area-inset-bottom)); height: auto; align-items: center; padding: 0.375rem;
+    border: 1px solid var(--border-strong); border-radius: 1.5rem; background: var(--surface); box-shadow: 0 0.5rem 1.5rem rgb(var(--shade) / .18); backdrop-filter: none;
+}
+@mixin calm-tabbar-item {
+    display: flex; flex-direction: column; align-items: center; gap: 0.125rem; height: auto; padding: 0.375rem 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; line-height: 1.5;
+}
+@mixin calm-tabbar-add {
+    width: auto; height: auto; margin: 0; padding: 0.6875rem; border-radius: var(--control-radius); color: var(--accent-contrast);
+    background: linear-gradient(90deg, var(--accent-from), var(--accent-to)); box-shadow: none;
+}
+
+// ---- Pac-Man: something is happening now ----------------------------------------------------------------------------
+// <span class="pac" aria-hidden="true"></span> beside words that say what is going on; the colour of the text. Still
+// (a round face with an open mouth) for a viewer who asked for less motion.
+@mixin calm-pac {
+    @property --pac-bite { syntax: "<angle>"; inherits: false; initial-value: 32deg; }
+    .pac {
+        flex: none; display: inline-block; width: 1.125rem; height: 1.125rem; border-radius: 50%;
+        background: conic-gradient(from calc(90deg + var(--pac-bite)), currentcolor calc(360deg - 2 * var(--pac-bite)), transparent calc(362deg - 2 * var(--pac-bite)));
+    }
+    @media (prefers-reduced-motion: no-preference) {
+        .pac { animation: mytko-pac .38s ease-in-out infinite alternate; }
+    }
+    @keyframes mytko-pac { from { --pac-bite: 38deg; } to { --pac-bite: 3deg; } }
+}
+
+// ---- the start-up screen --------------------------------------------------------------------------------------------
+// js/intro.js: Pac-Man eats while the app starts, spits out the letter M and the M flies onto the app's logo. Markup:
+//   <div class="intro"><mytko-loader variant="favicon" bare manual target="#logo"></mytko-loader><div class="intro__foot">…</div></div>
+// .intro--still is the same screen without the motion: the logo (.intro__mark) on the app's ground. .intro--leaving
+// fades it out. The app's frame stays around the screen all the time, so opening the app moves nothing.
+@mixin calm-intro($gap: 0.5rem) {
+    .intro {
+        position: fixed; z-index: 100; inset: 0; display: grid; place-items: center; overflow: hidden; color: var(--text); font-family: var(--font);
+        &::after { @include calm-frame($gap); }
+        mytko-loader {
+            z-index: auto; --mytko-dots: var(--text);
+            --mytko-bg: radial-gradient(circle at 1px 1px, var(--dots) 1px, transparent 0) 0 0 / 1.75rem 1.75rem, var(--bg);
+        }
+    }
+    .intro--still { @include calm-ground; }
+    // an app without React has both in its page, js/theme.js says which one before the first picture (0.41.0)
+    [data-look="calm"][data-intro="play"] .intro .intro__mark, [data-look="calm"]:not([data-intro="play"]) #startup mytko-loader { display: none; }
+    // the logo waits for the M that is on its way to it
+    [data-look="calm"] body:has(#startup mytko-loader) .brand__mark { visibility: hidden; }
+    .intro__mark { display: block; width: clamp(7.5rem, 26vmin, 13rem); height: auto; }
+    .intro__foot {
+        position: absolute; z-index: 1; inset: auto 1.5rem calc(12vh + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 1rem; margin-inline: auto; max-width: 32rem; text-align: center;
+        p { margin: 0; color: var(--muted); font-size: 1rem; line-height: 1.5; }
+    }
+    // the words only for a start that takes a while: a quick one is the animation alone
+    .intro__status { animation: mytko-intro-in .3s ease-out 1.2s both; }
+    .intro--leaving .intro__foot { display: none; }
+    .intro--leaving.intro--still { pointer-events: none; animation: mytko-intro-out .25s ease-in forwards; }
+    @keyframes mytko-intro-in { from { opacity: 0; } }
+    @keyframes mytko-intro-out { to { opacity: 0; visibility: hidden; } }
+}
+
+// ---- the whole look on the kit's own classes ------------------------------------------------------------------------
+// After the kit's components and shell. $phone: the width under which the app shows the tab bar.
+@mixin calm-look($phone: 900px) {
+    @include calm-pac;
+    [data-look="calm"] {
+        body { @include calm-ground; }
+        .sidebar {
+            border-right: 0; background: none; scrollbar-color: var(--border-strong) transparent;
+            .nav-item { @include calm-nav-item; .i { color: inherit; } &:hover { @include calm-nav-item-hover; } &.is-active { @include calm-nav-item-active; } }
+        }
+        &:not(:has(.sidebar-collapsed)) .sidebar__nav { padding: 0.75rem; @include calm-panel; }
+        .sidebar-collapsed .sidebar .nav-item { padding-inline: 0; &.is-active::after { left: calc(50% - 0.5rem); width: 1rem; } }
+        .mytko-apps__title { @include calm-nav-title; }
+        h1, h2, h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: -.01em; text-wrap: balance; }
+        .page-head__title p { color: var(--muted); }
+        .btn { @include calm-button; &:hover { background: var(--surface-2); } &:active { scale: .98; } }
+        .btn--primary { @include calm-button-main; &:hover { background: linear-gradient(90deg, var(--accent-from), var(--accent-to)); filter: brightness(1.05); } }
+        .btn--sm { @include calm-button-small; }
+        .btn--danger { border-color: transparent; background: var(--danger); color: var(--surface); &:hover { background: var(--danger); filter: brightness(1.05); } }
+        .btn--danger-text { color: var(--danger); }
+        .settings-block, .soon { @include calm-panel; }
+        input:not([type=checkbox], [type=radio]), textarea, select { border-color: var(--control-border); border-radius: var(--radius); background-color: var(--surface); }
+        :focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
+        @media (max-width: $phone) {
+            .tabbar { @include calm-tabbar; }
+            .tabbar__item { @include calm-tabbar-item; &.is-active { color: var(--accent-text); } }
+            .tabbar__add { @include calm-tabbar-add; }
+        }
+    }
+}
+
+// ---- rows in one panel, the verdict on top of a view -----------------------------------------------------------------
+// A list is one panel with thin lines between its rows, not a stack of boxes.
+@mixin calm-rows {
+    @include calm-panel;
+    display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; overflow: hidden; list-style: none;
+    > * + * { border-top: 1px solid var(--border); }
+}
+// What the view says in one sentence: a round mark, a heading, a line under it, the action on the right.
+@mixin calm-verdict {
+    @include calm-panel;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; padding: 1rem 1.125rem;
+}
+// A filled state mark: the icon takes the page's colour (never dark on green). $tone: success, warning, danger
+@mixin calm-mark-tone($tone) { background: var(--#{$tone}); color: var(--surface); > svg { stroke-width: 2.6; } }
+// Chips or buttons that may not fit: one row that scrolls sideways, never two rows (the owner's phone standard).
+@mixin calm-scroll-row($bleed: 1rem) {
+    display: flex; flex-wrap: nowrap; gap: 0.5rem; margin-inline: -$bleed; padding: 0.25rem $bleed; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    > * { flex: none; }
+    &::-webkit-scrollbar { display: none; }
+}
+
+// ---- the kit's whole shell in this look (0.40.0) ----------------------------------------------------------------------
+// After calm-look, in the same layer: the scale of the look (text is 16 px on a phone), the frame around the app, the
+// brand with the mark (shell.js sidebar({ mark: true }), phoneBar()), page heads, chips, switches, Settings, toasts and
+// dialogs. The login and the start-up screen: calm-auth, in the auth layer after kit.auth.
+@mixin calm-shell($phone: 900px, $gap: 0.5rem) {
+    :root[data-look="calm"] { --ui-scale: .9; }
+    @media (max-width: $phone) { :root[data-look="calm"] { --ui-scale: 1; } }
+    [data-look="calm"] {
+        background: var(--page);
+        body { font-size: 1rem; line-height: 1.5; -webkit-tap-highlight-color: transparent; }
+        // the frame lies over the window's edges; under a phone's status bar the page's own colour
+        .app::after {
+            @include calm-frame($gap);
+            inset: calc(#{$gap} + env(safe-area-inset-top)) $gap $gap; box-shadow: 0 0 0 6rem var(--page);
+        }
+
+        .brand { display: inline-flex; align-items: center; gap: 0.625rem; min-width: 0; color: var(--text); strong { font: 700 1.375rem/1.5 "Fredoka PL", var(--font); letter-spacing: -.01em; } }
+        .brand__mark { flex: none; display: block; width: 2.5rem; height: 1.5625rem; }
+        .icon-btn { border-radius: var(--radius); &:hover { background: var(--surface-2); } }
+        // the sun in the dark theme, the moon in the light one: what a press gives
+        .theme-btn .i:last-child { display: none; }
+        &[data-theme="light"] .theme-btn { .i:first-child { display: none; } .i:last-child { display: block; } }
+
+        // computers: the brand, then one panel with the views, the other apps and the account
+        .app { grid-template-columns: 17rem minmax(0, 1fr); }
+        .sidebar { gap: 0.75rem; padding: calc(#{$gap} + 0.75rem) 0 calc(#{$gap} + 0.75rem) calc(#{$gap} + 0.75rem); overflow: hidden; }
+        .sidebar__brand { gap: 0.25rem; padding: 0.125rem 0.25rem 0 0.5rem; .brand { flex: 1; } }
+        .sidebar__collapse { margin: 0; color: var(--muted); }
+        .sidebar__panel {
+            @include calm-panel;
+            display: flex; flex: 1; flex-direction: column; min-height: 0; padding: 0.75rem; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+            .sidebar__nav { padding: 0; border: 0; border-radius: 0; background: none; }
+        }
+        .sidebar__foot { gap: 0.25rem; padding-top: 0.75rem; }
+        .profile { padding: 0.25rem 0.125rem 0 0.375rem; &__text strong { font-size: 0.9375rem; } &__text small { font-size: 0.8125rem; } }
+        .mytko-apps { margin-block: 1rem 0; padding-top: 0.875rem; &__title { padding: 0 0.625rem 0.25rem; } }
+        .main { padding: calc(#{$gap} + 1.5rem) calc(#{$gap} + 2rem) 3rem 2rem; }
+        .phone-bar { display: none; }
+        @media (min-width: $phone + 1px) {
+            .app.sidebar-collapsed {
+                grid-template-columns: 5.75rem minmax(0, 1fr);
+                .sidebar { padding: calc(#{$gap} + 0.75rem) 0 calc(#{$gap} + 0.75rem) calc(#{$gap} + 0.75rem); }
+                .sidebar__brand { gap: 0.25rem; padding: 0.375rem 0 0; > .brand { display: inline-flex; justify-content: center; strong { display: none; } } }
+                .sidebar .nav-item { padding-block: 0.4375rem; }
+                .sidebar__foot .profile { padding: 0.25rem 0 0; }
+            }
+        }
+
+        // a view starts with its name and one sentence, without the icon tile
+        .page-head { margin: 0 0 1.25rem; align-items: flex-end; }
+        .page-head__icon { display: none; }
+        .page-head__title { h1 { font-size: clamp(1.875rem, 1.4rem + 1.4vw, 2.5rem); line-height: 1.2; } p { margin-top: 0.125rem; font-size: 1rem; } }
+        .page-head__actions { gap: 0.5rem; }
+
+        .chip { @include calm-pill; border: 0; }
+        .chip--role, .chip--stage { @include calm-pill-tone(accent); }
+        .chip--danger { @include calm-pill-tone(danger); }
+        .avatar--lime { background: var(--accent-soft); color: var(--accent-text); }
+        .seg { border-radius: var(--control-radius); button { min-height: 0; padding: 0.4375rem 1rem; color: var(--muted); font-size: 1rem; &:hover { background: var(--surface-2); } &[aria-selected="true"], &[aria-pressed="true"] { box-shadow: none; background: var(--accent-soft); color: var(--accent-text); font-weight: 650; } } }
+        // tabs under a heading (0.41.0): their names over a thin line, a green line under the chosen one
+        .seg--tabs {
+            display: flex; gap: clamp(1.25rem, 2.5vw, 1.75rem); width: 100%; padding: 0; border: 0; border-bottom: 1px solid var(--border-strong); border-radius: 0; background: none; overflow: auto hidden; scrollbar-width: none;
+            &::-webkit-scrollbar { display: none; }
+            button { @include calm-tab; flex: none; font-size: 1rem; &:hover { background: none; color: var(--text); } &:focus-visible { outline-offset: -3px; } &[aria-selected="true"], &[aria-pressed="true"] { @include calm-tab-on; background: none; } }
+        }
+        .switch {
+            font-weight: 550;
+            &__track { background: var(--control-border); &::after { background: var(--surface); } }
+            input:checked + .switch__track { background: var(--accent-text); &::after { background: var(--surface); } }
+            input:focus-visible + .switch__track { outline-color: var(--accent-text); }
+        }
+        input:not([type=checkbox], [type=radio]), textarea, select {
+            min-height: 0; padding: 0.625rem 0.875rem; font-size: 1rem; line-height: 1.5;
+            &::placeholder { color: var(--muted); opacity: 1; }
+            &:focus { border-color: var(--accent-text); box-shadow: 0 0 0 0.1875rem var(--accent-soft); }
+        }
+        .field > span:first-child { font-size: 0.9375rem; }
+
+        .settings { gap: 0.875rem; }
+        .settings-block {
+            padding: 1.125rem 1.25rem;
+            &__title { font-size: 1.1875rem; .i { color: var(--accent-text); } }
+            &__note, &__hint { color: var(--muted); font-size: 0.9375rem; line-height: 1.5; }
+        }
+        .account__text { strong { font-size: 1.0625rem; } span { font-size: 0.9375rem; } }
+        .scale-options {
+            gap: 0;
+            .check { gap: 0.75rem; min-height: 0; padding: 0.625rem 0.25rem; border: 0; border-radius: var(--radius-sm); background: none; font-size: 1rem; font-weight: 500; &:hover { background: var(--surface-2); } &:has(input:checked) { background: none; color: var(--accent-text); font-weight: 650; } &:has(input:focus-visible) { outline: 3px solid var(--accent-text); } }
+            .check + .check { border-top: 1px solid var(--border); border-radius: 0; }
+            input[type=radio] { border-color: var(--control-border); &::before { background: var(--accent-text); } &:checked { border-color: var(--accent-text); } }
+            &__code, .check:has(input:checked) .scale-options__code { @include calm-pill; margin-left: auto; font-size: 0.8125rem; }
+        }
+
+        .toast {
+            border-radius: var(--radius); background: var(--surface); font-size: 0.9375rem; box-shadow: 0 0.5rem 1.5rem rgb(var(--shade) / .18);
+            button { color: var(--accent-text); &:hover { background: var(--surface-2); } }
+            &--error { border-color: transparent; background: var(--danger-soft); color: var(--danger); }
+        }
+        .dialog {
+            border-radius: var(--radius-xl); background: var(--surface); box-shadow: 0 2rem 4rem rgb(var(--shade) / .3);
+            &::backdrop { background: rgb(20 20 16 / .55); }
+            &__head h2 { font-size: 1.5rem; }
+            .nav-item { @include calm-nav-item; .i { color: inherit; } &:hover { @include calm-nav-item-hover; } &.is-active { @include calm-nav-item-active; } &--danger { color: var(--danger); } }
+        }
+
+        @media (max-width: $phone) {
+            .app { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+            .phone-bar {
+                display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
+                padding: calc(#{$gap} + 0.625rem + env(safe-area-inset-top)) calc(#{$gap} + 0.75rem) 0 calc(#{$gap} + 0.875rem);
+                &__tools { display: flex; gap: 0.5rem; }
+                .icon-btn { width: auto; height: auto; min-width: 0; min-height: 0; padding: 0.625rem; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+            }
+            .main { padding: 0.875rem calc(#{$gap} + 0.75rem) calc(7rem + env(safe-area-inset-bottom)); }
+            .page-head { margin-bottom: 1rem; &__title h1 { font-size: 1.875rem; } &__title p { font-size: 1rem; } &__actions { width: 100%; .btn { flex: 1; } } }
+            .settings-block__buttons .btn { flex: 1 1 100%; white-space: normal; }
+            .toasts { bottom: calc(6.25rem + env(safe-area-inset-bottom)); }
+            .dialog { border-radius: var(--radius-xl) var(--radius-xl) 0 0; .nav-item { padding-block: 0.625rem; } }
+        }
+    }
+}
+
+// The login (login.js) as one card on the look's ground, in both themes, and the start-up screen: the mark, and beside
+// Pac-Man the words that say what is going on. The app's index.html:
+//   <div class="startup" id="startup" …><svg class="startup__mark" …></svg><h1 class="visually-hidden">…</h1>
+//     <div class="startup__bar visually-hidden" role="progressbar" …><span></span></div>
+//     <p class="startup__foot"><span class="pac" aria-hidden="true"></span><span class="startup__status" aria-live="polite">…</span></p></div>
+@mixin calm-auth($gap: 0.5rem) {
+    [data-look="calm"] {
+        .startup {
+            @include calm-ground;
+            color: var(--text); font-family: var(--font);
+            &::after { @include calm-frame($gap); inset: calc(#{$gap} + env(safe-area-inset-top)) $gap $gap; box-shadow: 0 0 0 6rem var(--page); }
+            &__mark { display: block; width: clamp(7.5rem, 26vmin, 13rem); height: auto; }
+            // the kit's own bar gives way to the words (it stays for screen readers)
+            &__bar { position: absolute; width: 1px; height: 1px; margin: -1px; clip-path: inset(50%); }
+            &__foot { position: absolute; inset: auto 1.5rem calc(12vh + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: center; gap: 0.625rem; margin: 0; color: var(--muted); .pac { color: var(--accent-text); } }
+            &__status { min-height: 0; margin: 0; color: inherit; font-size: 1rem; line-height: 1.5; text-align: center; a { color: var(--accent-text); font-weight: 600; } }
+            &--leaving { animation-duration: .25s; }
+        }
+        .auth {
+            --auth-ink: var(--text); --auth-muted: var(--muted); --auth-line: var(--border);
+            @include calm-ground;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.25rem; padding: calc(#{$gap} + 1.5rem + env(safe-area-inset-top)) calc(#{$gap} + 1rem) calc(#{$gap} + 1.5rem); color: var(--text); font-family: var(--font);
+            &::after { @include calm-frame($gap); inset: calc(#{$gap} + env(safe-area-inset-top)) $gap $gap; box-shadow: 0 0 0 6rem var(--page); }
+        }
+        .auth-hero { flex: none; overflow: visible; padding: 0; background: none; color: var(--text); .orbits, &__copy { display: none; } }
+        .auth-brand { gap: 0.75rem; > span { display: flex; gap: 0.375rem; } &__tile { width: 3rem; height: 3rem; border-radius: var(--radius); box-shadow: none; } strong, span span { font: 700 1.5rem/1.5 "Fredoka PL", var(--font); letter-spacing: -.01em; } span span { color: var(--accent-text); } }
+        // configureApp({ mark: true }) (0.41.0): the Mytko mark instead of the app's icon
+        .auth-brand > .brand__mark { flex: none; display: block; width: 3rem; height: 1.875rem; }
+        .auth-panel { flex: none; width: 100%; max-width: 26rem; padding: 0; background: none; }
+        .auth-card { @include calm-panel; max-width: none; padding: 1.5rem 1.375rem; h1 { color: var(--text); font: 700 1.75rem/1.2 var(--font-display); letter-spacing: -.01em; } &__lead { margin-top: 0.375rem; font-size: 1rem; line-height: 1.5; } &__foot { margin-top: 1.25rem; padding-top: 1.125rem; } }
+        .auth-quick img { display: none; }
+        .auth-quick, .auth-submit { @include calm-button; width: 100%; margin-top: 1.25rem; white-space: normal; &:not(:disabled):hover { background: var(--surface-2); filter: none; } }
+        .auth-submit { @include calm-button-main; &:not(:disabled):hover { background: linear-gradient(90deg, var(--accent-from), var(--accent-to)); filter: brightness(1.05); } }
+        .auth-divider { margin-top: 1.25rem; font-size: 0.9375rem; }
+        .auth-form { margin-top: 1rem; label { margin-bottom: 0.375rem; color: var(--text); &:not(:first-child) { margin-top: 1rem; } }
+            input, input:not([type=checkbox], [type=radio]) { min-height: 0; padding: 0.625rem 0.875rem; border-color: var(--control-border); border-radius: var(--radius); background: var(--surface); color: var(--text); &:focus { border-color: var(--accent-text); background: var(--surface); box-shadow: 0 0 0 0.1875rem var(--accent-soft); } }
+        }
+        .auth-password { input { padding-right: 3.5rem !important; } &__toggle { width: 3rem; border-left: 0; border-radius: var(--radius); color: var(--muted); &:hover { background: var(--surface-2); color: var(--text); } } }
+        .auth-notice { border: 0; background: var(--accent-soft); color: var(--accent-text); }
+        .auth-alert { border: 0; background: var(--danger-soft); color: var(--danger); }
+        .auth-link, .auth-link:hover, .auth-offline a { color: var(--accent-text); }
+        .auth-offline { color: var(--muted); font-family: var(--font); }
+        .auth-lang button { @include calm-chip; justify-content: center; &[aria-pressed="true"] { @include calm-chip-on; } }
+    }
+}

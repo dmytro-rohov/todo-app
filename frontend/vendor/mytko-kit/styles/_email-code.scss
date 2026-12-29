@@ -1,0 +1,70 @@
+// Mytko Kit: the e-mail code login (email-code.js) inside the kit's dialog. The app includes it in its components layer,
+// after the kit's components: @layer components { @include kit.components; @include kit.email-code; }
+// (kit.device keeps the code's size on iPhones: email-code-device.) An app without Sass links styles/dist/email-code.css
+// (npm run css) instead: it needs the Mytko tokens and the kit's .dialog, .btn, fields, .field-error and .visually-hidden
+// (an app on the Mytko design system has them), so the head row is drawn here too.
+@mixin email-code {
+    .email-code {
+        .dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; h2 { font-size: 1.375rem; font-weight: 800; line-height: 1.25; } }
+        &__form { display: grid; gap: 1rem; }
+        &__lead { color: var(--muted); line-height: 1.5; strong { color: var(--text); overflow-wrap: anywhere; } }
+        &__hint { color: var(--faint); font-size: 0.8125rem; line-height: 1.4; }
+        // the code: big, spaced digits (the indent balances the spacing after the last one); under .email-code, so it
+        // wins over the kit's input:not(…) rule
+        .email-code__code {
+            min-height: 3.5rem; font: 700 1.75rem/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; letter-spacing: 0.4em; text-indent: 0.4em;
+            text-align: center; font-variant-numeric: tabular-nums;
+        }
+        input[aria-invalid="true"] { border-color: var(--danger); }
+        &__link {
+            padding: 0; border: 0; background: none; color: var(--accent-text, var(--accent)); font-weight: 650; text-decoration: underline; text-underline-offset: 0.2em;
+            &:disabled { color: var(--faint); text-decoration: none; cursor: default; }
+        }
+        &__actions {
+            display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem;
+            .btn { margin-left: auto; }
+        }
+        // a narrow phone (320 px): the button over the whole width, the resend link under it
+        @media (max-width: 420px) {
+            &__actions { flex-direction: column-reverse; align-items: stretch; .btn { width: 100%; margin-left: 0; } }
+        }
+        // the other ways in (0.16.0): a full-width button each, then the divider over the e-mail form. 0.29.2: a choice of
+        // ways reads like a list: tall, very round, its mark and words on the left, bigger words (the owner of Website
+        // Factory, 2026-12-17).
+        &__alts { display: grid; gap: 0.875rem; margin-bottom: 1.25rem; }
+        &__alt {
+            display: flex; align-items: center; justify-content: flex-start; gap: 1rem; width: 100%; min-height: 3.75rem; padding: 0.5rem 1.5rem;
+            border: 1px solid var(--border-strong); border-radius: 1.75rem; background: var(--surface-2); color: var(--text); font: inherit; font-size: 1.125rem;
+            font-weight: 500; line-height: 1.25; text-align: left; cursor: pointer;
+            &:hover:not(:disabled) { background: var(--surface-3); }
+            &:disabled { opacity: 0.6; cursor: default; }
+        }
+        &__alt-logo { display: inline-flex; flex: none; svg { width: 1.5rem; height: 1.5rem; } }
+        // Google's sign-in button (its branding: the G untouched, these fills, strokes and text colours): the dark one
+        // on the Mytko default theme, the white one with a grey stroke on [data-theme="light"] (tokens.css)
+        &__alt--google {
+            border-color: #8e918f; background: #131314; color: #e3e3e3;
+            &:hover:not(:disabled) { background: #242425; }
+        }
+        &__or {
+            display: flex; align-items: center; gap: 0.875rem; margin: 0 0 1.25rem; color: var(--faint); font-size: 0.8125rem; line-height: 1.4;
+            &::before, &::after { content: ""; flex: 1; height: 1px; background: var(--border-strong); }
+        }
+    }
+    // 0.29.2: on the light palette a way in is a white surface with a soft shadow; Google's keeps its own stroke (its branding).
+    [data-theme="light"] .email-code__alt {
+        background: #ffffff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 18px rgb(0 0 0 / 0.1);
+        &:not(.email-code__alt--google) { border-color: transparent; }
+    }
+    [data-theme="light"] .email-code__alt--google {
+        border-color: #747775; background: #ffffff; color: #1f1f1f;
+        &:hover:not(:disabled) { background: #eeeeee; }
+    }
+}
+
+// iOS Safari zooms into a field under 16 px, so kit.device sets every field to 16 px on phones: the code stays big.
+@mixin email-code-device {
+    @media (max-width: 900px) {
+        @supports (-webkit-touch-callout: none) { .email-code .email-code__code { font-size: max(16px, 1.75rem); } }
+    }
+}

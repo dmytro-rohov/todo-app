@@ -1,19 +1,24 @@
 // Mytko Kit: the shared components — icon buttons, buttons, form fields, switches, chips, avatars, segmented controls,
-// toasts (toast.js), the language / size cards (settings.js), dialogs (dialogs.js), notes and empty states.
+// toasts (toast.js), the language / size cards (settings.js), dialogs (dialogs.js), notes and empty states, the loader
+// (loader.js: the spinning circle, 0.26.0).
 // The app includes it first in its components layer: @layer components { @include kit.components; …the app's own… }
 // $select-arrow: <select> drawn by the kit (no native look, the kit's chevron; Fitness) — false keeps the browser's own
 // select (Finance).
+@use "avatar";
+@use "loader";
+
 @mixin components($select-arrow: true) {
     .icon-btn {
-        display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.625rem; color: var(--muted);
+        display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 999px; color: var(--muted);
         &:hover { color: var(--text); background: var(--surface-3); }
         &--box { flex: none; width: 2.75rem; height: 2.75rem; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); }
         &--danger:hover { color: var(--danger); background: var(--danger-soft); }
     }
 
     .btn {
-        display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.125rem;
-        border-radius: 0.6875rem; font-weight: 650; white-space: nowrap;
+        // 0.29.2: taller and rounder (the owner of Website Factory, 2026-12-17: rounded, roomy, plain).
+        display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 3rem; padding: 0 1.375rem;
+        border-radius: 1.25rem; font-weight: 650; white-space: nowrap;
         &--primary {
             color: var(--accent-contrast); background: linear-gradient(90deg, #c3f27f, #b1ea65); box-shadow: 0 0.5rem 1.375rem #a6e45b2e;
             &:hover { filter: brightness(1.05); }
@@ -22,12 +27,18 @@
         &--ghost { border: 1px solid var(--border-strong); background: var(--surface-2); &:hover { background: var(--surface-3); } }
         &--danger { color: #2b0d08; background: var(--danger); }
         &--danger-text { color: var(--danger); border-color: #ff9a8944; &:hover { background: var(--danger-soft); } }
-        &--sm { min-height: 2.25rem; padding: 0 0.75rem; font-size: 0.875rem; border-radius: 0.5625rem; }
+        &--sm { min-height: 2.5rem; padding: 0 1rem; font-size: 0.9375rem; border-radius: 1rem; }
+    }
+    // 0.29.2: on the light palette a plain button is a white surface with a soft shadow, no border (on the dark one the
+    // shadow would not show: it keeps its border).
+    [data-theme="light"] .btn--ghost {
+        border-color: transparent; background: var(--surface); box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 18px rgb(0 0 0 / 0.08);
+        &:hover { background: var(--surface); box-shadow: 0 2px 4px rgb(0 0 0 / 0.06), 0 10px 24px rgb(0 0 0 / 0.12); }
     }
 
     // ---- forms --------------------------------------------------------------------------------------------------
     input:not([type=checkbox], [type=radio]), textarea, select {
-        width: 100%; min-height: 2.75rem; padding: 0.625rem 0.875rem; border: 1px solid var(--border-strong); border-radius: 0.6875rem;
+        width: 100%; min-height: 2.75rem; padding: 0.625rem 0.875rem; border: 1px solid var(--border-strong); border-radius: 1rem;
         background: var(--surface-2); font-size: 0.9375rem;
         &::placeholder { color: var(--faint); }
         &:focus { border-color: #79bf55; outline: none; box-shadow: 0 0 0 0.1875rem #a6e45b26; }
@@ -44,7 +55,7 @@
         }
     }
     .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.875rem; align-items: start; }
-    .field-error { margin: 0; padding: 0.625rem 0.875rem; border: 1px solid #ff9a8955; border-radius: 0.625rem; background: var(--danger-soft); color: var(--danger); font-size: 0.875rem; }
+    .field-error { margin: 0; padding: 0.625rem 0.875rem; border: 1px solid #ff9a8955; border-radius: 0.875rem; background: var(--danger-soft); color: var(--danger); font-size: 0.875rem; }
     .password-row { display: flex; gap: 0.5rem; align-items: center; input { flex: 1; min-width: 0; letter-spacing: .02em; } }
 
     .switch {
@@ -69,18 +80,14 @@
         &--danger { border-color: #ff9a8966; background: var(--danger-soft); color: var(--danger); }
     }
 
-    .avatar {
-        display: inline-grid; place-items: center; flex: 0 0 auto; width: 2.125rem; height: 2.125rem; border-radius: 50%;
-        background: #2c372e; color: #f2f7f2; font-size: 0.8125rem; font-weight: 750; letter-spacing: .02em;
-        &--lime { background: var(--accent); color: var(--accent-contrast); }
-        &--lg { width: 3.25rem; height: 3.25rem; font-size: 1.125rem; }
-    }
+    @include avatar.avatar;
+    @include loader.loader;
 
     // Segmented control; .seg--tabs: tabs of equal widths.
     .seg {
-        display: inline-flex; gap: 0.25rem; padding: 0.3125rem; border: 1px solid var(--border); border-radius: 0.875rem; background: var(--surface);
+        display: inline-flex; gap: 0.25rem; padding: 0.3125rem; border: 1px solid var(--border); border-radius: 1.25rem; background: var(--surface);
         button {
-            min-height: 2.5rem; padding: 0 1rem; border-radius: 0.625rem; color: #cfd8d0; font-size: 0.9375rem; font-weight: 600;
+            min-height: 2.5rem; padding: 0 1rem; border-radius: 0.875rem; color: #cfd8d0; font-size: 0.9375rem; font-weight: 600;
             &:hover { background: var(--surface-3); }
             &[aria-selected="true"], &[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 750; box-shadow: inset 0 0 0 1px #b7e34d66; }
         }
@@ -89,10 +96,10 @@
 
     .toasts { position: fixed; z-index: 90; left: 50%; bottom: 1.5rem; display: grid; gap: 0.5rem; transform: translateX(-50%); width: min(32.5rem, calc(100vw - 2rem)); }
     .toast {
-        display: flex; align-items: center; gap: 0.875rem; padding: 0.75rem 1rem; border: 1px solid var(--border-strong); border-radius: 0.75rem;
+        display: flex; align-items: center; gap: 0.875rem; padding: 0.75rem 1rem; border: 1px solid var(--border-strong); border-radius: 1rem;
         background: #18221a; box-shadow: var(--shadow); font-size: 0.875rem; animation: rise .2s ease;
         span { flex: 1; }
-        button { color: var(--accent); font-weight: 700; padding: 0.25rem 0.5rem; border-radius: 0.4375rem; &:hover { background: var(--accent-soft); } }
+        button { color: var(--accent); font-weight: 700; padding: 0.25rem 0.5rem; border-radius: 0.625rem; &:hover { background: var(--accent-soft); } }
         &--error { border-color: #ff9a8966; background: #2a1916; }
     }
     @keyframes rise { from { transform: translateY(0.5rem); opacity: 0; } }
@@ -102,7 +109,7 @@
         display: grid; gap: 0.5rem;
         .check {
             display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3rem; padding: 0.625rem 0.875rem;
-            border: 1px solid var(--border); border-radius: 0.75rem; background: var(--surface-2); color: var(--text);
+            border: 1px solid var(--border); border-radius: 1rem; background: var(--surface-2); color: var(--text);
             font-size: 0.9375rem; font-weight: 600; transition: border-color .12s, background .12s;
             &:hover { border-color: var(--border-strong); }
             &:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
@@ -124,7 +131,7 @@
     // ---- dialogs (native <dialog>; bottom sheets on phones) ------------------------------------------------------
     .dialog {
         margin: auto; width: min(37.5rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); padding: 0; border: 1px solid var(--border-strong);
-        border-radius: 1.125rem; background: #111913; color: var(--text); box-shadow: var(--shadow);
+        border-radius: 1.5rem; background: #111913; color: var(--text); box-shadow: var(--shadow);
         &::backdrop { background: #000000a0; }
         &__body { display: grid; gap: 1rem; padding: 1.375rem 1.5rem 1.5rem; }
         &__head { display: flex; align-items: center; justify-content: space-between; h2 { font-size: 1.375rem; font-weight: 800; } }

@@ -19,6 +19,12 @@
 
 @layer components {
     @include kit.components;
+    @include kit.email-code;
+    @include kit.file-field;
+    @include kit.pick-list;
+    @include kit.rich-text;
+    @include kit.dropdown;
+    @include kit.code-field;
 }
 
 @layer views {

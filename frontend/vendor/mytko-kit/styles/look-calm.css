@@ -1,0 +1,86 @@
+/* The calm look of Mytko (0.34.0), the one of the new mytko.dev: warm paper and olive green by day, plain black and lime
+ * by night. An app opts in with data-look="calm" on <html> and loads this sheet after tokens.css: every kit token gets
+ * its calm value, so what is built on the tokens changes at once. Apps without the attribute stay as they are.
+ *
+ * [data-theme] chooses light or dark as before (dark without it). New names, used by _calm.scss:
+ *   --page            what lies around the app's frame        --dots            the frame's quiet dot grid
+ *   --accent-from/to  the main button's gradient              --control-border  the edge of a field (3:1 on its surface)
+ *   --warning-fill    a filled warning mark                   --shade           the shadow's colour as numbers: rgb(var(--shade) / .2)
+ * Plain CSS without a cascade layer, like tokens.css. */
+:root[data-look="calm"], [data-look="calm"] [data-theme="dark"] {
+    --page: #0a0a0a;
+    --bg: #141414;
+    --surface: #1d1d1d;
+    --surface-2: #262626;
+    --surface-3: #303030;
+    --text: #f2f2ee;
+    --muted: #a8a8a2;
+    --faint: #a8a8a2;
+    --border: #303030;
+    --border-strong: #3f3f3f;
+    --control-border: #7d7d7d;
+    --accent: #b7e34d;
+    --accent-strong: #c2ec5e;
+    --accent-contrast: #16200a;
+    --accent-soft: #2c3d0c;
+    --accent-text: #b7e34d;
+    --accent-from: #c2ec5e;
+    --accent-to: #a9d63e;
+    --warning: #ffc27a;
+    --warning-soft: #3d2a10;
+    --warning-fill: #ffb454;
+    --success: #b7e34d;
+    --success-soft: #2c3d0c;
+    --danger: #ff9a89;
+    --danger-soft: #43201a;
+    --shade: 0 0 0;
+    --shadow: 0 1rem 2rem rgb(0 0 0 / .4);
+    --shadow-color: rgb(0 0 0 / .4);
+    --dots: #ffffff12;
+    --radius-sm: 0.625rem;
+    --radius: 0.75rem;
+    --radius-lg: 1.25rem;
+    --radius-xl: 2rem;
+    --control-radius: 1.125rem;
+    --font: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: "Fredoka PL", "Geist", ui-sans-serif, system-ui, sans-serif;
+    color-scheme: dark;
+}
+
+:root[data-look="calm"][data-theme="light"], [data-look="calm"] [data-theme="light"] {
+    --page: #dbdacf;
+    --bg: #e9e8df;
+    --surface: #f4f3ec;
+    --surface-2: #e6e5da;
+    --surface-3: #dddcd0;
+    --text: #22231e;
+    --muted: #55564d;
+    --faint: #55564d;
+    --border: #d6d5c8;
+    --border-strong: #c2c1b2;
+    --control-border: #7b7b70;
+    --accent: #b3df55;
+    --accent-strong: #bde564;
+    --accent-contrast: #16200a;
+    --accent-soft: #d3e5a3;
+    --accent-text: #3a5a05;
+    --accent-from: #bde564;
+    --accent-to: #a9d645;
+    --warning: #7a4300;
+    --warning-soft: #f4dfbd;
+    --warning-fill: #a85c00;
+    --success: #3a5a05;
+    --success-soft: #d3e5a3;
+    --danger: #97291a;
+    --danger-soft: #f3d6cd;
+    --shade: 34 35 30;
+    --shadow: 0 1rem 2rem rgb(34 35 30 / .18);
+    --shadow-color: rgb(34 35 30 / .18);
+    --dots: #22231e17;
+    color-scheme: light;
+}
+
+/* "Fredoka PL" has no Cyrillic: in Ukrainian a heading is Geist as a whole, so its numbers match its letters (0.41.0). */
+:root[data-look="calm"]:lang(uk) {
+    --font-display: var(--font);
+}

@@ -10,7 +10,8 @@
 //       @include kit.shell-motion;
 //   }
 
-// The frame: grid, sidebar, nav items, the account at the sidebar's foot, the main column, page heads, the spinner.
+// The frame: grid, sidebar, nav items, the account at the sidebar's foot, the main column, page heads (the spinner is
+// kit.loader's since 0.26.0, in kit.components).
 @mixin shell-frame {
     // ---- shell ------------------------------------------------------------------------------------------------
     .app { display: grid; grid-template-columns: 15.5rem minmax(0, 1fr); min-height: 100vh; min-height: 100dvh; }
@@ -21,7 +22,7 @@
         scrollbar-width: thin; scrollbar-color: #2f3e31 transparent;
         &__brand {
             display: flex; align-items: center; gap: 0.75rem; padding: 0 0.375rem 1.625rem;
-            img { width: 2.75rem; height: 2.75rem; border-radius: 0.75rem; }
+            img { width: 2.75rem; height: 2.75rem; border-radius: 1rem; }
             strong { display: block; font-size: 1.25rem; line-height: 1.1; font-weight: 800; }
             small { display: block; color: var(--muted); font-size: 0.75rem; font-weight: 650; letter-spacing: .22em; text-transform: uppercase; }
         }
@@ -31,7 +32,7 @@
     }
     .nav-item {
         display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 2.75rem; padding: 0 0.75rem; border: 1px solid transparent;
-        border-radius: 0.625rem; color: #dbe4dc; font-size: 0.9375rem; font-weight: 550; text-align: left;
+        border-radius: 0.875rem; color: #dbe4dc; font-size: 0.9375rem; font-weight: 550; text-align: left;
         span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .i { color: var(--muted); }
         &:hover { background: #ffffff0a; }
@@ -56,12 +57,11 @@
             p { margin-top: 2px; color: #cfd8d0; font-size: 1.0625rem; }
         }
         &__eyebrow { margin: 0 0 0.125rem !important; color: var(--muted) !important; font-size: 0.9375rem !important; font-weight: 600; }
-        &__icon { display: grid; place-items: center; flex: 0 0 auto; width: 3.625rem; height: 3.625rem; border-radius: 0.875rem; background: var(--accent); color: var(--accent-contrast); }
+        &__icon { display: grid; place-items: center; flex: 0 0 auto; width: 3.625rem; height: 3.625rem; border-radius: 1.25rem; background: var(--accent); color: var(--accent-contrast); }
         &__actions { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
     }
 
-    .spinner { width: 1.5rem; height: 1.5rem; border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
-    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes spin { to { transform: rotate(360deg); } } // the spinner's until 0.25.0; kept for an app's own animations
 }
 
 // "Soon" cards, Settings blocks, the accounts list, the account card; the tab bar hidden and the collapsed sidebar on
@@ -69,17 +69,17 @@
 @mixin shell-pages {
     // ---- views that arrive in later stages ------------------------------------------------------------------------
     .soon {
-        display: flex; gap: 1.25rem; align-items: flex-start; max-width: 46rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: 1.25rem;
+        display: flex; gap: 1.25rem; align-items: flex-start; max-width: 46rem; padding: 1.5rem; border: 1px solid var(--border); border-radius: 1.75rem;
         background: var(--surface);
-        &__icon { display: grid; place-items: center; flex: none; width: 3.5rem; height: 3.5rem; border-radius: 1rem; background: var(--accent-soft); color: var(--accent); }
+        &__icon { display: grid; place-items: center; flex: none; width: 3.5rem; height: 3.5rem; border-radius: 1.375rem; background: var(--accent-soft); color: var(--accent); }
         &__text { display: grid; gap: 0.5rem; p { color: #cfd8d0; line-height: 1.55; } }
         &__title { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; color: var(--text) !important; font-size: 1.1875rem; font-weight: 800; }
     }
 
     // ---- settings ---------------------------------------------------------------------------------------------
-    .settings { display: grid; gap: 1rem; max-width: 46rem; }
+    .settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; max-width: 46rem; }
     .settings-block {
-        display: grid; gap: 0.875rem; padding: 1.25rem 1.375rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
+        display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.875rem; padding: 1.25rem 1.375rem; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface);
         &__title { display: flex; align-items: center; gap: 0.625rem; font-size: 1.125rem; font-weight: 750; .i { color: var(--accent); } }
         &__note { color: var(--muted); font-size: 0.875rem; line-height: 1.5; }
         &__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
@@ -93,7 +93,7 @@
     .accounts__empty { padding: 0.75rem 0.25rem; font-size: 0.9375rem; }
     .account-row {
         display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.625rem 0.875rem; padding: 0.875rem 1rem;
-        border: 1px solid var(--border); border-radius: 0.875rem; background: var(--surface-2);
+        border: 1px solid var(--border); border-radius: 1.25rem; background: var(--surface-2);
         &.is-disabled { opacity: .72; .avatar { filter: grayscale(1); } }
         &__text { display: grid; gap: 0.25rem; min-width: 0; strong { font-size: 1rem; } small { color: var(--muted); font-size: 0.8125rem; overflow-wrap: anywhere; } }
         &__me { color: var(--faint); font-weight: 500; }
@@ -114,9 +114,12 @@
             .sidebar { padding: 1.125rem 0.625rem 0.875rem; }
             .sidebar__brand { flex-direction: column; gap: 0.625rem; padding: 0 0 1.125rem; > span { display: none; } }
             .sidebar__collapse { margin: 0; }
-            .nav-item { justify-content: center; padding: 0; > span { display: none; } }
-            .mytko-apps__title { display: none; }
-            .profile { flex-direction: column; gap: 0.5rem; &__text { display: none; } }
+            // the rail is the sidebar alone: the same links elsewhere (appsBlock in Profil) keep their names
+            .sidebar {
+                .nav-item { justify-content: center; padding: 0; > span { display: none; } }
+                .mytko-apps__title { display: none; }
+                .profile { flex-direction: column; gap: 0.5rem; &__text { display: none; } }
+            }
         }
     }
 }
@@ -171,16 +174,13 @@
     @include shell-tabbar;
 
     .dialog {
-        width: 100vw; max-width: 100vw; margin: auto 0 0; max-height: 92dvh; border-radius: 1.25rem 1.25rem 0 0; border-bottom: 0;
+        width: 100vw; max-width: 100vw; margin: auto 0 0; max-height: 92dvh; border-radius: 1.75rem 1.75rem 0 0; border-bottom: 0;
         &__body { padding: 1.125rem 1rem calc(1rem + env(safe-area-inset-bottom)); gap: 0.875rem; }
         &__actions .btn { flex: 1; }
     }
 }
 
 @mixin shell-motion {
-    @media (prefers-reduced-motion: reduce) {
-        .spinner { animation-duration: 2.4s; }
-    }
 }
 
 // The other Mytko apps (shell.js appLinks, 0.11.0 as its own part): in shell-frame, and alone for an app with its own

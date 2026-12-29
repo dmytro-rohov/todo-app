@@ -18,11 +18,14 @@ const PROVIDERS = { anthropic: require("./providers/anthropic"), openai: require
 const TIMEOUT_MS = 90000;
 const EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
+// detail (0.15.1): the provider's own words for a refused request ("" when it gave none), at most 300 characters, so an
+// app can tell why (e.g. a document the provider could not read) without parsing the message above.
 class AiError extends Error {
-  constructor(code, message) {
+  constructor(code, message, detail = "") {
     super(message);
     this.name = "AiError";
     this.code = code;
+    this.detail = detail;
   }
 }
 
@@ -35,7 +38,9 @@ const MESSAGES = {
   down: "The AI provider does not answer, try again in a moment",
   empty: "The AI gave no usable answer"
 };
-const fail = code => new AiError(code, MESSAGES[code]);
+const fail = (code, detail = "") => new AiError(code, MESSAGES[code], detail);
+// what base64 holds, in bytes (its "=" padding is no data)
+const decodedBytes = data => Math.floor(data.length * 3 / 4) - (data.endsWith("==") ? 2 : data.endsWith("=") ? 1 : 0);
 
 // Returns { provider, label, apiKey, model, apiBase, effort } or null (AI off); problems go to errors.
 function loadAi(env, errors, { isProduction = true } = {}) {
@@ -106,16 +111,30 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 function checkImages(images) {
   if (!Array.isArray(images) || images.length > MAX_IMAGES) return false;
   return images.every(image => image && IMAGE_TYPES.includes(image.mediaType) && typeof image.data === "string"
-    && /^[A-Za-z0-9+/]+={0,2}$/.test(image.data) && image.data.length * 0.75 <= MAX_IMAGE_BYTES);
+    && /^[A-Za-z0-9+/]+={0,2}$/.test(image.data) && decodedBytes(image.data) <= MAX_IMAGE_BYTES);
+}
+
+// Documents sent with the text (0.15.0): PDF (the provider reads its text and its pages as pictures, so a scan works
+// too), base64, each at most MAX_DOCUMENT_BYTES, at most MAX_DOCUMENTS; the bytes must start as a PDF does ("%PDF-").
+// name: optional, shown to the provider (OpenAI needs a file name). Anything else is refused before any request.
+const DOCUMENT_TYPES = ["application/pdf"];
+const MAX_DOCUMENTS = 2;
+const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+function checkDocuments(documents) {
+  if (!Array.isArray(documents) || documents.length > MAX_DOCUMENTS) return false;
+  return documents.every(document => document && DOCUMENT_TYPES.includes(document.mediaType) && typeof document.data === "string"
+    && /^[A-Za-z0-9+/]+={0,2}$/.test(document.data) && document.data.startsWith("JVBERi0") && decodedBytes(document.data) <= MAX_DOCUMENT_BYTES
+    && (document.name === undefined || (typeof document.name === "string" && document.name.length <= 200)));
 }
 
 // tool: { name, description, schema } (JSON Schema of the answer; with additionalProperties: false it is sent strict).
 // images: [{ mediaType, data }] pictures the text is about (e.g. a receipt); each provider gets them its own way.
+// documents: [{ mediaType: "application/pdf", data, name? }] documents the text is about (e.g. an offer, an invoice).
 // effort: this call's own (anthropic), e.g. "low" for a quick classification.
-async function structured(ai, { system, content, tool, images = [], maxTokens = 4000, effort = null, fetchImpl = fetch }) {
+async function structured(ai, { system, content, tool, images = [], documents = [], maxTokens = 4000, effort = null, fetchImpl = fetch }) {
   const provider = PROVIDERS[ai.provider || "anthropic"];
-  if (!checkImages(images)) throw fail("rejected");
-  const { url, headers, body } = provider.request(ai, { system, content, tool, images, maxTokens, effort: effort || ai.effort || null });
+  if (!checkImages(images) || !checkDocuments(documents)) throw fail("rejected");
+  const { url, headers, body } = provider.request(ai, { system, content, tool, images, documents, maxTokens, effort: effort || ai.effort || null });
   let response;
   try {
     response = await fetchImpl(url, { method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body),
@@ -127,7 +146,7 @@ async function structured(ai, { system, content, tool, images = [], maxTokens = 
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     const refusal = provider.refusal(response.status, error);
-    if (refusal) throw fail(refusal);
+    if (refusal) throw fail(refusal, String(error?.error?.message ?? "").trim().slice(0, 300));
     throw fail(response.status === 429 ? "limit" : "down");
   }
   const data = await response.json().catch(() => null);
@@ -152,4 +171,5 @@ function withModel(ai, model) {
   return { ...ai, model };
 }
 
-module.exports = { loadAi, structured, aiModels, withModel, matchesSchema: matches, AI_IMAGE_TYPES: IMAGE_TYPES, AI_MAX_IMAGES: MAX_IMAGES, AI_MAX_IMAGE_BYTES: MAX_IMAGE_BYTES, AiError, AI_PROVIDERS: PROVIDERS, AI_MESSAGES: MESSAGES };
+module.exports = { loadAi, structured, aiModels, withModel, matchesSchema: matches, AI_IMAGE_TYPES: IMAGE_TYPES, AI_MAX_IMAGES: MAX_IMAGES, AI_MAX_IMAGE_BYTES: MAX_IMAGE_BYTES,
+  AI_DOCUMENT_TYPES: DOCUMENT_TYPES, AI_MAX_DOCUMENTS: MAX_DOCUMENTS, AI_MAX_DOCUMENT_BYTES: MAX_DOCUMENT_BYTES, AiError, AI_PROVIDERS: PROVIDERS, AI_MESSAGES: MESSAGES };

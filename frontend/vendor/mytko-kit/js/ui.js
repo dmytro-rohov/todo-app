@@ -62,10 +62,50 @@ function takeWelcome() {
 export function startupStep(done) {
   const screen = startupScreen();
   if (!screen) return;
-  const bar = screen.querySelector(".startup__bar");
+  const bar = screen.querySelector("[role=progressbar]") || screen.querySelector(".startup__bar");
   bar.dataset.done = String(done);
   bar.setAttribute("aria-valuenow", String(done));
-  screen.querySelector(".startup__status").textContent = t(LABELS[Math.min(done, LABELS.length - 1)]);
+  screen.querySelector(".startup__status, .intro__status").textContent = t(LABELS[Math.min(done, LABELS.length - 1)]);
+}
+
+// The start-up screen of the calm look (0.41.0; <div class="intro" id="startup">, markup in the README): Pac-Man eats
+// while the app starts, spits out the M and the M lands on the logo of what is under it (the sidebar, the phone's bar or
+// the login card). theme.js decides whether it plays; otherwise the mark stands still and goes as soon as the app is
+// ready. A click on the way out ends it at once.
+const INTRO_SEEN = "mytko.intro-seen";
+const INTRO_FADE_MS = 250;
+const INTRO_LIMIT_MS = 6000; // never longer, whatever happens to the animation
+
+const introPlays = () => document.documentElement.dataset.intro === "play";
+
+// The page's markup has both, the animation and the still mark: only one of them stays (bootApp calls it first).
+export function startIntro() {
+  const screen = startupScreen();
+  if (!screen?.classList.contains("intro")) return;
+  if (introPlays()) screen.classList.remove("intro--still");
+  else screen.querySelector("mytko-loader")?.remove();
+}
+
+async function finishIntro(screen) {
+  const loader = introPlays() ? screen.querySelector("mytko-loader") : null;
+  try { sessionStorage.setItem(INTRO_SEEN, "1"); } catch { /* it plays again next time */ }
+  screen.removeAttribute("aria-busy");
+  screen.removeAttribute("role");
+  screen.setAttribute("aria-hidden", "true");
+  const clicked = new Promise(resolve => screen.addEventListener("click", resolve, { once: true }));
+  const plays = typeof loader?.done === "function"; // intro.js did not load: the screen only fades
+  screen.classList.toggle("intro--still", !plays);
+  screen.classList.add("intro--leaving");
+  if (plays) {
+    const landing = [...document.querySelectorAll(".brand__land")].find(mark => mark.getClientRects().length);
+    if (landing) {
+      landing.setAttribute("data-landing", "");
+      loader.setAttribute("target", "[data-landing]");
+    }
+    await Promise.race([loader.done(), clicked, sleep(INTRO_LIMIT_MS)]);
+  } else await Promise.race([sleep(INTRO_FADE_MS), clicked]);
+  screen.remove();
+  delete document.documentElement.dataset.intro;
 }
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -75,6 +115,11 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 export async function finishStartup({ signedIn = false } = {}) {
   const screen = startupScreen();
   if (!screen) return;
+  if (screen.classList.contains("intro")) {
+    takeWelcome(); // the animation is the welcome
+    if (signedIn) startupStep(3);
+    return finishIntro(screen);
+  }
   const minimum = signedIn ? (takeWelcome() ? WELCOME_MS : RELOAD_MS) : 0;
   if (signedIn) {
     await sleep(Math.max(0, minimum - READY_MS - performance.now()));
@@ -122,6 +167,14 @@ export function saveScale(value) {
 // px per rem / 16: the effective scale, for the few places that need CSS pixels (scroll positions).
 export function uiScale() {
   return parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
+}
+
+// ---- the mark ------------------------------------------------------------------------------------------------------
+
+// The Mytko mark (0.40.0): the letter M of two strokes and a green dot, as on mytko.dev; its colour is the text's.
+// brand__land (0.41.0): the square the start-up animation lands its M in (js/intro.js, target).
+export function brandMark(className = "brand__mark") {
+  return `<svg class="${className}" viewBox="-320 -200 640 400" width="40" height="25" aria-hidden="true" focusable="false"><rect class="brand__land" x="-340" y="-340" width="680" height="680" fill="none"/><g fill="none" stroke="currentColor" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"><path d="M-269,145L-235,-145L-85,55"/><path d="M99,145L65,-145L-85,55"/></g><circle cx="237" cy="113" r="70" fill="#93e600"/></svg>`;
 }
 
 // ---- dialogs.js -------------------------------------------------------------------------------------------------------

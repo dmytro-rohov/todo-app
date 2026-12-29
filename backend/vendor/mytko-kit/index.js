@@ -26,6 +26,12 @@ const accounts = require("./routes/users");
 const push = require("./push");
 const assistant = require("./assistant");
 const ai = require("./ai");
+const emailCode = require("./email-code");
+const emailCodeRoutes = require("./routes/email-code");
+const oauth = require("./oauth");
+const recurrence = require("./recurrence");
+const rates = require("./rates");
+const avatars = require("./avatars");
 
 const APP_ID = /^[a-z][a-z0-9-]{1,31}$/;
 const ENV_PREFIX = /^[A-Z][A-Z0-9_]*$/;
@@ -58,6 +64,12 @@ function bindKit(app) {
     ...push,
     ...assistant,
     ...ai,
+    ...emailCode,
+    ...emailCodeRoutes,
+    ...oauth,
+    ...recurrence,
+    ...rates,
+    ...avatars,
     ...server,
     ...config, // loadSso, toInt, parseTrustProxy (an app with its own configuration, e.g. Tasks); loadConfig bound below
     // bound to the app
@@ -75,8 +87,13 @@ function bindKit(app) {
     vapidKeysCli: scripts.vapidKeysCli,
     assistantTokenCli: scripts.assistantTokenCli,
     // Web Push: the app's name is in the test notification
-    createPush: options => push.createPush({ app: info, ...options })
+    createPush: options => push.createPush({ app: info, ...options }),
+    // the e-mail with the code names the app
+    createEmailCodeRouter: options => emailCodeRoutes.createEmailCodeRouter({ appName: info.name, ...options }),
+    // sign-in with Google (0.16.0): the transaction cookie is named after the app
+    createOAuth: options => oauth.createOAuth({ appId: info.id, ...options })
   };
 }
 
-module.exports = { bindKit, security, sessions, db, databaseConfig, config, users, migrations, migrationGrammar, http, server, scripts, push, assistant, ai, routes: { auth, sso, me, users: accounts } };
+module.exports = { bindKit, security, sessions, db, databaseConfig, config, users, migrations, migrationGrammar, http, server, scripts, push, assistant, ai, emailCode, oauth, recurrence, rates, avatars,
+  routes: { auth, sso, me, users: accounts, emailCode: emailCodeRoutes } };
