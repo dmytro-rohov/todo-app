@@ -33,7 +33,7 @@ Errors read the same for every provider ("Brak środków na koncie API AI.", "Kl
 | `AI_API_KEY` | the provider's key. `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` are read too. Without a key, AI is off |
 | `AI_MODEL` | model id. `ANTHROPIC_MODEL` is read too |
 | `AI_API_BASE` | optional `https://` base of an OpenAI-compatible API |
-| `AI_LABEL` | optional name shown in Porządek → AI i Workflow (e.g. `Mistral`) |
+| `AI_LABEL` | optional name shown in Ustawienia → AI i Workflow (e.g. `Mistral`) |
 
 Examples:
 
@@ -54,6 +54,6 @@ AI_MODEL=mistral-large-latest
 AI_LABEL=Mistral
 ```
 
-In the app, **Porządek → AI i Workflow** shows the provider and model, and turns all AI on or off (e.g. when the credit
+In the app, **Ustawienia → AI i Workflow** shows the provider and model, and turns all AI on or off (e.g. when the credit
 runs out). Tests: `backend/test/ai.test.js`, and `e2e/ui-workflow-ai.mjs` with `AI=1`, or with
 `AI=1 AI_PROVIDER=openai` for the OpenAI format.

@@ -14,7 +14,7 @@ its own and sent tasks simply wait until Fujitsu is up.
   review, done → Zakończone), recorded in the history as `workflow`.
 - **Wycofaj** withdraws it; Workflow sees `requested: false` and closes its item (`cancelled`).
 
-## Porządek → AI i Workflow (owner only)
+## Ustawienia → AI i Workflow (owner only)
 
 - **Mytko Workflow**: whether the connection is active now (Workflow asked within the last 6 minutes; it asks every
   2 minutes while Fujitsu is on) and when it last asked. **Połączenie włączone** off: every Workflow call gets 503,

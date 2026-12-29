@@ -37,7 +37,7 @@ function modeSwitch() {
 }
 
 function meetingButton() {
-  return hasCalendars() ? `<button type="button" class="btn btn--primary btn--sm" data-cal="new-meeting">${icon("plus", 16)}Spotkanie</button>` : "";
+  return hasCalendars() ? `<button type="button" class="btn btn--ghost btn--sm" data-cal="new-meeting">${icon("plus", 16)}Spotkanie</button>` : "";
 }
 
 // Week: hours down, days across; all-day items in a row on top.
@@ -154,7 +154,7 @@ export function renderCalendar() {
         return `<div class="day${inMonth ? "" : " day--out"}${day === today ? " day--today" : ""}${day < today ? " day--past" : ""}" role="gridcell" data-day="${day}">
           <button type="button" class="day__num" data-cal="add" aria-label="Dodaj zadanie na ${day}">${Number(day.slice(8))}</button>
           ${shownMeetings.map(meetingChip).join("")}
-          ${shownTasks.map(task => `<button type="button" class="event event--${task.status}" draggable="true" data-cal="open" data-id="${task.id}" title="${escapeHtml(task.title)} — ${STATUS_LABELS[task.status]}">${escapeHtml(task.title)}</button>`).join("")}
+          ${shownTasks.map(task => `<button type="button" class="event event--${task.status}" draggable="true" data-cal="open" data-id="${task.id}" title="${escapeHtml(task.title)} · ${STATUS_LABELS[task.status]}">${escapeHtml(task.title)}</button>`).join("")}
           ${hidden > 0 ? `<button type="button" class="day__more" data-cal="more" data-day="${day}">+${hidden} więcej</button>` : ""}
         </div>`;
       }).join("")}

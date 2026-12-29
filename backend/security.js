@@ -11,8 +11,8 @@ const { parsePasswordHash, verifyPassword, rateLimit, createWindowCounter, clien
 // New hashes keep Tasks' parameters (kit.js SCRYPT: p=1).
 const hashPassword = kit.hashPassword;
 // Tasks shows no blob: images (no photo previews before sending).
-const CONTENT_SECURITY_POLICY = kit.contentSecurityPolicy({ imgBlob: false });
-const securityHeaders = ({ isProduction }) => kit.securityHeaders({ isProduction, imgBlob: false });
+const CONTENT_SECURITY_POLICY = kit.contentSecurityPolicy({ imgBlob: false, intro: true });
+const securityHeaders = ({ isProduction }) => kit.securityHeaders({ isProduction, imgBlob: false, intro: true });
 
 // The owner's credentials, and the failed sign-ins (the kit's login guard: per client address — an IPv6 /64 is one —
 // and per login from anywhere; checks still running count until their outcome is known).

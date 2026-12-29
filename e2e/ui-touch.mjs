@@ -13,7 +13,7 @@ ws.addEventListener("message", e => { const m = JSON.parse(e.data); if (m.id && 
 await send("Runtime.enable");
   await send("Page.enable");
   // e2e checks the Polish texts: a fresh test profile starts in Polish (Ukrainian is the default on a new device)
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { sessionStorage.setItem('mytko.intro-seen', '1'); if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
 await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
 await send("Page.navigate", { url: BASE + "/#board" }); await sleep(2500);

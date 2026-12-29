@@ -26,8 +26,8 @@ const shot = async name => { if (!process.env.SHOTS) return;
   (await import("node:fs")).writeFileSync(`${process.env.SHOTS}/${name}.png`, Buffer.from(result.data, "base64")); };
 const card = id => `.card[data-id="${id}"]`;
 const pill = n => ev(`document.querySelectorAll('dialog[open] .status-pill')[${n}]?.textContent.trim()`);
-const openSettings = async () => { await click('[data-action="ai-settings"]'); await sleep(800); };
-const closeSettings = () => ev(`document.querySelector('dialog[open]')?.close()`);
+const openSettings = async () => { await ev(`location.hash = "#settings"`); await sleep(600); await click('[data-action="ai-settings"]'); await sleep(800); };
+const closeSettings = async () => { await ev(`document.querySelector('dialog[open]')?.close()`); await ev(`location.hash = "#board"`); await sleep(500); };
 try {
   const today = new Date().toISOString().slice(0, 10);
   const spaces = await api("/api/spaces");
@@ -45,7 +45,7 @@ try {
   await send("Runtime.enable");
   await send("Page.enable");
   // e2e checks the Polish texts: a fresh test profile starts in Polish (Ukrainian is the default on a new device)
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { sessionStorage.setItem('mytko.intro-seen', '1'); if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
   await send("Page.navigate", { url: BASE + "/" }); await sleep(3500);
 
   // manual: the button on cards in Praca only
@@ -122,6 +122,7 @@ try {
   // phone: the dialog fits
   await send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 2, mobile: true });
   await send("Page.reload"); await sleep(3500);
+  await ev(`location.hash = "#settings"`); await sleep(700);
   await ev(`document.querySelector('[data-action="ai-settings"]').click()`); await sleep(1000);
   const fit = await ev(`({ page: document.documentElement.scrollWidth, dialog: document.querySelector('dialog[open]')?.getBoundingClientRect().right, view: innerWidth })`);
   check("on a phone the dialog fits the screen", fit.page <= fit.view && fit.dialog <= fit.view, JSON.stringify(fit));

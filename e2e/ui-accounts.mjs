@@ -23,7 +23,8 @@ async function click(selector) {
   for (const type of ["mousePressed", "mouseReleased"]) await send("Input.dispatchMouseEvent", { type, x: p.x, y: p.y, button: "left", buttons: type === "mousePressed" ? 1 : 0, clickCount: 1 });
   await sleep(400);
 }
-const startupVisible = () => ev("(() => { const s = document.querySelector('#startup'); return Boolean(s && !s.hidden && !s.classList.contains('startup--leaving')); })()");
+const startupVisible = () => ev("(() => { const s = document.querySelector('#startup'); return Boolean(s && !s.hidden && !s.classList.contains('intro--leaving')); })()");
+const openView = async name => { await ev(`location.hash = "#${name}"`); await sleep(700); };
 // Signs in through the login form; returns how long the welcome start-up screen stayed (ms).
 async function signIn(login, password, path = "/") {
   await send("Page.navigate", { url: "about:blank" }); await sleep(200); // a fresh load, as from a link (not a #hash change)
@@ -50,7 +51,7 @@ try {
   await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
 
   const welcome = await signIn("owner", "owner-test-password");
-  check("after signing in the start-up screen stays about five and a half seconds", welcome >= 5000 && welcome <= 8000, `${welcome} ms`);
+  check("after signing in the app opens without waiting for a welcome", welcome <= 6500, `${welcome} ms`);
   await send("Page.reload"); await sleep(400);
   check("after a reload the start-up screen shows", await startupVisible());
   const reloadStart = Date.now();
@@ -60,6 +61,7 @@ try {
   check("the owner is the administrator", await ev("document.querySelector('.profile__text small')?.textContent.startsWith('Administrator')"));
   const work = (await call("/api/spaces")).body.find(s => s.key === "work");
   await call("/api/tasks", "POST", { title: "Oferta dla klienta", date: "2026-11-07", spaceId: work.id });
+  await openView("settings");
   await click('[data-action="accounts"]'); await sleep(800);
   await ev(`(() => { const f = document.querySelector("dialog[open] [data-add]"); f.name.value = "Ola"; f.login.value = "ola"; })()`);
   await click("dialog[open] [data-generate]");
@@ -85,6 +87,7 @@ try {
 
   // the owner's profile picture: a photo picked, cropped in the circle, saved small
   await send("Page.setInterceptFileChooserDialog", { enabled: true });
+  await openView("settings");
   await click('[data-action="avatar"]'); await sleep(400);
   check("the picture menu opens", await ev("Boolean(document.querySelector('dialog.dialog--avatar-menu[open] [data-avatar-pick]'))"));
   await click("dialog[open] [data-avatar-pick]"); await sleep(400);
@@ -110,7 +113,9 @@ try {
   await signIn("ola", password);
   check("the member signs in with the password from Konta", await ev("document.querySelector('.profile__text strong')?.textContent === 'Ola'"));
   const sidebar = await ev("document.querySelector('.sidebar').textContent");
-  check("the member has no clients and no accounts", !sidebar.includes("Klienci") && !sidebar.includes("Konta"));
+  await openView("settings");
+  check("the member has no clients and no accounts", !sidebar.includes("Klienci") && !(await ev("Boolean(document.querySelector('[data-action=accounts], [data-action=ai-settings]'))")));
+  await openView("board");
   const spaces = await ev("[...document.querySelectorAll('.nav-item--space span:not(.dot)')].map(n => n.textContent).join('|')");
   check("the member's spaces: own Prywatne and the shared Dom", spaces === "Prywatne|Dom", spaces);
   check("the shared space is marked", await ev("Boolean([...document.querySelectorAll('.nav-item--space')].find(n => n.textContent.includes('Dom'))?.querySelector('.shared-mark'))"));
@@ -136,6 +141,7 @@ try {
   check("…with its link", await ev(`document.querySelector('dialog.dialog--invite[open] .invite-link').value.endsWith("/#join=${(code || "").replace(/-/g, "")}")`));
   await shot("invite");
   for (let i = 0; i < 4; i++) await ev("document.querySelector('dialog[open]')?.close()");
+  await openView("settings");
   await click('[data-action="password"]'); await sleep(500);
   await ev(`(() => { const f = document.querySelector("dialog[open] form"); f.current.value = ${JSON.stringify(password)};
     f.next.value = "ola-own-password-1"; f.repeat.value = "ola-own-password-1"; f.requestSubmit(); })()`); await sleep(2000);

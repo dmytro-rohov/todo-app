@@ -10,7 +10,7 @@ import { openDrawer } from "./drawer.js";
 import { eventDay, eventTime, openMeeting } from "./meetings.js";
 import { toast } from "../../vendor/mytko-kit/js/ui.js";
 
-const items = list => (list?.length ? `<ul>${list.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : '<p class="muted">—</p>');
+const items = list => (list?.length ? `<ul>${list.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul>` : '<p class="muted">-</p>');
 
 function siteBriefHtml(site) {
   if (!site || !Object.keys(site).length) return "";
@@ -18,7 +18,7 @@ function siteBriefHtml(site) {
     ["Firma", [site.business?.name, site.business?.industry, site.business?.city].filter(Boolean).join(" · ")],
     ["Kontakt", [site.business?.phone, site.business?.email].filter(Boolean).join(" · ")],
     ["Cel strony", site.goal], ["O firmie", site.about], ["Odbiorcy", site.audience],
-    ["Oferta", (site.offer || []).map(o => [o.name, o.price].filter(Boolean).join(" — ")).join("; ")],
+    ["Oferta", (site.offer || []).map(o => [o.name, o.price].filter(Boolean).join(": ")).join("; ")],
     ["Ton", (site.tone || []).join(", ")], ["Lubi", site.style?.likes], ["Nie lubi", site.style?.dislikes], ["Uwagi", site.notes]
   ].filter(([, value]) => value);
   return `<section class="brief__section"><h3>${icon("layers", 18)}Brief strony<button type="button" class="btn btn--ghost btn--sm" data-brief="copy">Kopiuj JSON (Website Factory)</button></h3>

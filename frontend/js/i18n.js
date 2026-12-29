@@ -4,7 +4,7 @@
 // where it is rendered and never touched.
 import { setupKit } from "../vendor/mytko-kit/js/core.js";
 
-// Mytko Kit (vendor/mytko-kit: a copy of the shared kit, never edited here — change the kit and run its tools/sync.mjs)
+// Mytko Kit (vendor/mytko-kit: a copy of the shared kit, never edited here: change the kit and run its tools/sync.mjs)
 // set up for Mytko Tasks: its id (storage keys "mytko-tasks:…", the same language key as below) and name, and the
 // texts its components show in Tasks (KIT_TEXTS, laid over the kit's own: Tasks keeps its wording where it differs;
 // every key in both languages, test/kit.test.js). The kit's components translate their own texts; this file's
@@ -14,37 +14,37 @@ export const KIT_TEXTS = {
     "startup.session": "Перевірка сесії…",
     "startup.loading": "Завантаження завдань…",
     "startup.preparing": "Підготовка дошки…",
-    "startup.ready": "Готово — відкриваємо Tasks…",
+    "startup.ready": "Готово, відкриваємо Tasks…",
     // the login screen (the kit's): Tasks' own lead and three features
     "hero.title": "Від ідеї",
     "hero.titleAccent": "до виконаного завдання",
-    "hero.lead": "Mytko Tasks — приватний список завдань: робота й особисті справи, проєкти клієнтів, терміни й час роботи — в одному місці, поруч із Mytko Workflow.",
+    "hero.lead": "Mytko Tasks: приватний список завдань: робота й особисті справи, проєкти клієнтів, терміни й час роботи. В одному місці, поруч із Mytko Workflow.",
     "hero.f1.title": "Дошка, список і календар", "hero.f1.text": "Чотири робочі колонки, перетягування й порядок як пріоритет.",
     "hero.f2.title": "Простори й проєкти", "hero.f2.text": "Робота, приватне й проєкти клієнтів в окремих папках.",
     "hero.f3.title": "Терміни й час роботи", "hero.f3.text": "Сьогодні, прострочене, найближчі 7 днів і таймер.",
     // the phone's tab bar and its "more" sheet (the kit's shell)
     "nav.board": "Дошка", "nav.list": "Список", "nav.calendar": "Календар", "nav.goals": "Цілі / Мрії", "nav.archive": "Архів",
-    "nav.mail": "Пошта", "nav.scope": "Простори й проєкти", "nav.accounts": "Облікові записи", "nav.ai": "AI і Workflow",
-    "nav.scale": "Розмір інтерфейсу", "nav.notifications": "Сповіщення", "nav.language": "Мова", "nav.add": "Нове завдання"
+    "nav.mail": "Пошта", "nav.scope": "Простори й проєкти", "nav.settings": "Налаштування",
+    "nav.add": "Нове завдання"
   },
   pl: {
     "startup.session": "Weryfikacja sesji…",
     "startup.loading": "Wczytywanie zadań…",
     "startup.preparing": "Przygotowanie tablicy…",
-    "startup.ready": "Gotowe — otwieranie Tasks…",
+    "startup.ready": "Gotowe, otwieranie Tasks…",
     "hero.title": "Od pomysłu",
     "hero.titleAccent": "do zrobionego zadania",
-    "hero.lead": "Mytko Tasks to prywatna lista zadań: praca i sprawy prywatne, projekty klientów, terminy i czas pracy — w jednym miejscu, obok Mytko Workflow.",
+    "hero.lead": "Mytko Tasks to prywatna lista zadań: praca i sprawy prywatne, projekty klientów, terminy i czas pracy. W jednym miejscu, obok Mytko Workflow.",
     "hero.f1.title": "Tablica, lista i kalendarz", "hero.f1.text": "Cztery kolumny pracy, przeciąganie i kolejność jako priorytet.",
     "hero.f2.title": "Przestrzenie i projekty", "hero.f2.text": "Praca, prywatne i projekty klientów w osobnych folderach.",
     "hero.f3.title": "Terminy i czas pracy", "hero.f3.text": "Dziś, po terminie, najbliższe 7 dni i licznik czasu.",
     "nav.board": "Tablica", "nav.list": "Lista", "nav.calendar": "Kalendarz", "nav.goals": "Cele / Marzenia", "nav.archive": "Archiwum",
-    "nav.mail": "Poczta", "nav.scope": "Przestrzenie i projekty", "nav.accounts": "Konta", "nav.ai": "AI i Workflow",
-    "nav.scale": "Rozmiar interfejsu", "nav.notifications": "Powiadomienia", "nav.language": "Język", "nav.add": "Nowe zadanie"
+    "nav.mail": "Poczta", "nav.scope": "Przestrzenie i projekty", "nav.settings": "Ustawienia",
+    "nav.add": "Nowe zadanie"
   }
 };
 // the login screen's three features (texts: hero.f1-3 above)
-setupKit({ id: "tasks", name: "Mytko Tasks", short: "Tasks", locales: KIT_TEXTS,
+setupKit({ id: "tasks", name: "Mytko Tasks", short: "Tasks", mark: true, locales: KIT_TEXTS,
   features: [{ icon: "board", key: "hero.f1" }, { icon: "folder", key: "hero.f2" }, { icon: "clock", key: "hero.f3" }] });
 
 const KEY = "mytko-tasks:lang";
@@ -64,6 +64,15 @@ export function setLang(lang) {
 
 // ---- Ukrainian ----------------------------------------------------------------------------------------------------
 const UK = {
+  // the head and the settings view
+  "Praca, sprawy prywatne i projekty w jednym miejscu": "Робота, особисті справи й проєкти в одному місці",
+  "Ustawienia": "Налаштування", "Konto, powiadomienia, wygląd i język": "Обліковий запис, сповіщення, вигляд і мова", "Konto": "Обліковий запис",
+  "Login:": "Логін:", "Członek": "Учасник", "Zalogowano kontem Mytko.": "Вхід через обліковий запис Mytko.", "Zalogowano loginem i hasłem.": "Вхід за логіном і паролем.",
+  "Osoby, które mają własne konto w Tasks: ich hasła, blokada i nowe konta.": "Люди, які мають власний обліковий запис у Tasks: їхні паролі, блокування й нові записи.",
+  "Zarządzaj kontami": "Керувати обліковими записами", "Workflow: nie skonfigurowane": "Workflow: не налаштовано", "Workflow: wyłączone": "Workflow: вимкнено",
+  "Workflow: aktywne": "Workflow: активне", "Workflow: brak kontaktu": "Workflow: немає зв’язку",
+  "Połączenie z Mytko Workflow, AI i to, jak zadania programistyczne tam trafiają.": "З’єднання з Mytko Workflow, AI і те, як завдання з програмування туди потрапляють.",
+  "Otwórz ustawienia AI": "Відкрити налаштування AI",
   // navigation, views, board
   "Tasks": "Tasks", "Wszystkie zadania": "Усі завдання", "Przestrzenie": "Простори", "Projekty": "Проєкти", "Klienci": "Клієнти",
   "Porządek": "Упорядкування", "Etykiety": "Мітки", "Wykonawcy": "Виконавці", "Konta": "Облікові записи", "Rozmiar interfejsu": "Розмір інтерфейсу",
@@ -127,11 +136,11 @@ const UK = {
   "Prywatne są wbudowane. Własną przestrzeń możesz oznaczyć jako wspólną i zaprosić do niej kogoś kodem lub linkiem. Przestrzenie oznaczone ikoną osób udostępnił Ci ktoś inny.":
     "«Приватне» вбудоване. Власний простір можна позначити спільним і запросити до нього когось кодом або посиланням. Простори з іконкою людей вам надав хтось інший.",
   "Projekt to folder klienta w jednej przestrzeni. Jego zadania dostają jego etykietę. Usunięcie projektu zostawia zadania bez projektu.":
-    "Проєкт — це папка в одному просторі. Його завдання отримують його мітку. Видалення проєкту залишає завдання без проєкту.",
+    "Проєкт: це папка в одному просторі. Його завдання отримують його мітку. Видалення проєкту залишає завдання без проєкту.",
   "Etykiety można łączyć: zadanie może mieć kilka. Usunięcie etykiety zdejmuje ją ze wszystkich zadań.":
     "Мітки можна поєднувати: завдання може мати кілька. Видалення мітки знімає її з усіх завдань.",
   "Ty jesteś tu zawsze (ze swoim zdjęciem) i nowe zadania trafiają domyślnie do Ciebie; można też wybrać „Bez wykonawcy”. Pozostali to osoby, którym przypisujesz zadania (to nie są konta logowania). Usunięcie zostawia zadania bez wykonawcy.":
-    "Ви тут завжди (зі своїм фото), і нові завдання за замовчуванням призначаються вам; можна також вибрати «Без виконавця». Інші — люди, яким ви призначаєте завдання (це не облікові записи для входу). Видалення залишає завдання без виконавця.",
+    "Ви тут завжди (зі своїм фото), і нові завдання за замовчуванням призначаються вам; можна також вибрати «Без виконавця». Інші: люди, яким ви призначаєте завдання (це не облікові записи для входу). Видалення залишає завдання без виконавця.",
   "Ty": "Ви", "To ja": "Це я", "To Ty: to konto, zawsze na liście": "Це ви: цей обліковий запис, завжди у списку",
   "Przenieś zadania tego wykonawcy na siebie i usuń ten wpis": "Перенести завдання цього виконавця на себе і видалити цей запис",
   "Przestać udostępniać tę przestrzeń? Zadania innych kont z tej przestrzeni wrócą do ich Prywatnych.":
@@ -160,14 +169,14 @@ const UK = {
   "Cztery kolumny pracy, przeciąganie i kolejność jako priorytet.": "Чотири робочі колонки, перетягування й порядок як пріоритет.",
   "Przestrzenie i projekty": "Простори й проєкти", "Praca, prywatne i projekty klientów w osobnych folderach.": "Робота, приватне й проєкти клієнтів в окремих папках.",
   "Terminy i czas pracy": "Терміни й час роботи", "Dziś, po terminie, najbliższe 7 dni i licznik czasu.": "Сьогодні, прострочене, найближчі 7 днів і таймер.",
-  "Mytko Tasks to prywatna lista zadań: praca i sprawy prywatne, projekty klientów, terminy i czas pracy — w jednym miejscu, obok Mytko Workflow.":
-    "Mytko Tasks — приватний список завдань: робота й особисті справи, проєкти клієнтів, терміни й час роботи — в одному місці, поруч із Mytko Workflow.",
+  "Mytko Tasks to prywatna lista zadań: praca i sprawy prywatne, projekty klientów, terminy i czas pracy. W jednym miejscu, obok Mytko Workflow.":
+    "Mytko Tasks: приватний список завдань: робота й особисті справи, проєкти клієнтів, терміни й час роботи. В одному місці, поруч із Mytko Workflow.",
   "Nieprawidłowy login lub hasło.": "Неправильний логін або пароль.", "Podaj login i hasło.": "Вкажіть логін і пароль.",
   "Logowanie nie powiodło się. Spróbuj ponownie.": "Не вдалося увійти. Спробуйте ще раз.",
   "Zbyt wiele nieudanych prób. Spróbuj ponownie za kilkanaście minut.": "Забагато невдалих спроб. Спробуйте ще раз за кілька хвилин.",
   "Mytko Workflow jest teraz niedostępny": "Mytko Workflow зараз недоступний", "Mytko Workflow jest teraz niedostępny. Użyj loginu i hasła.": "Mytko Workflow зараз недоступний. Використайте логін і пароль.",
   "Weryfikacja sesji…": "Перевірка сесії…", "Wczytywanie zadań…": "Завантаження завдань…", "Przygotowanie tablicy…": "Підготовка дошки…",
-  "Gotowe — otwieranie Tasks…": "Готово — відкриваємо Tasks…", "Uruchamianie Mytko Tasks": "Запуск Mytko Tasks",
+  "Gotowe, otwieranie Tasks…": "Готово, відкриваємо Tasks…", "Uruchamianie Mytko Tasks": "Запуск Mytko Tasks",
   "Brak połączenia z serwerem.": "Немає з’єднання з сервером.", "Spróbuj ponownie": "Спробувати ще раз",
   // toasts and errors
   "Nie udało się.": "Не вдалося.", "Nie udało się zapisać.": "Не вдалося зберегти.", "Nie udało się zapisać zmian.": "Не вдалося зберегти зміни.",
@@ -184,7 +193,7 @@ const UK = {
   "Tablica zmieniła się w międzyczasie. Odświeżono, spróbuj ponownie.": "Дошка тим часом змінилася. Оновлено, спробуйте ще раз.",
   "Tablica zmieniła się w międzyczasie. Spróbuj ponownie.": "Дошка тим часом змінилася. Спробуйте ще раз.",
   "Brak połączenia z serwerem. Odśwież dane przed ponownym zapisem.": "Немає з’єднання з сервером. Оновіть дані перед повторним збереженням.",
-  "Przekroczono czas oczekiwania. Odśwież dane przed ponownym zapisem — operacja mogła zostać wykonana.": "Час очікування вичерпано. Оновіть дані перед повторним збереженням — операцію могло бути виконано.",
+  "Przekroczono czas oczekiwania. Odśwież dane przed ponownym zapisem: operacja mogła zostać wykonana.": "Час очікування вичерпано. Оновіть дані перед повторним збереженням: операцію могло бути виконано.",
   "Tytuł musi mieć od 3 do 100 znaków.": "Назва має містити від 3 до 100 символів.", "Tytuł zadania musi mieć co najmniej 3 znaki.": "Назва завдання має містити щонайменше 3 символи.",
   "Nazwa musi mieć co najmniej 2 znaki.": "Назва має містити щонайменше 2 символи.", "Nazwa jest za długa.": "Назва задовга.",
   "To zadanie już nie istnieje.": "Цього завдання вже не існує.", "Ta etykieta już nie istnieje.": "Цієї мітки вже не існує.",
@@ -258,7 +267,7 @@ const UK = {
   "Nie udało się wczytać ustawień.": "Не вдалося завантажити налаштування.", "Wyślij do ToDo w Mytko Workflow": "Надіслати до ToDo в Mytko Workflow",
   "Nie udało się wysłać do Workflow.": "Не вдалося надіслати до Workflow.", "Nie udało się wycofać.": "Не вдалося відкликати.", "AI → Workflow": "AI → Workflow",
   "Wysłane przez AI": "Надіслано AI", "AI: praca dla Workflow": "AI: робота для Workflow",
-  "Połączenie z Mytko Workflow jest wyłączone (Porządek → AI i Workflow)": "З’єднання з Mytko Workflow вимкнено (Упорядкування → AI і Workflow)",
+  "Połączenie z Mytko Workflow jest wyłączone (Ustawienia → AI i Workflow)": "З’єднання з Mytko Workflow вимкнено (Налаштування → AI і Workflow)",
   "Mytko Workflow: aktywne": "Mytko Workflow: активне", "Mytko Workflow: brak kontaktu": "Mytko Workflow: немає зв’язку",
   "Klucz API AI jest nieprawidłowy.": "Ключ API AI недійсний.", "Limit zapytań do AI: spróbuj za chwilę.": "Ліміт запитів до AI: спробуйте за мить.",
   "Brak środków na koncie API AI.": "Немає коштів на рахунку API AI.", "AI odrzuciło zapytanie.": "AI відхилило запит.",
@@ -293,7 +302,7 @@ const UK = {
   "AI czyta notatki i przygotowuje brief… (do minuty)": "AI читає нотатки й готує бриф… (до хвилини)",
   "AI jest wyłączone albo nie jest skonfigurowane: zapisano same notatki.": "AI вимкнено або не налаштовано: збережено лише нотатки.",
   "Lead to ktoś przed współpracą (np. po rezerwacji spotkania), klient to stała współpraca. Spotkania z gośćmi z jego adresu lub domeny same się do niego przypinają. Usunięcie zostawia zadania i projekty bez klienta.":
-    "Лід — це хтось до початку співпраці (напр., після бронювання зустрічі), клієнт — постійна співпраця. Зустрічі з гостями з його адреси або домену прив’язуються до нього самі. Видалення залишає завдання й проєкти без клієнта.",
+    "Лід: це хтось до початку співпраці (напр., після бронювання зустрічі), клієнт: постійна співпраця. Зустрічі з гостями з його адреси або домену прив’язуються до нього самі. Видалення залишає завдання й проєкти без клієнта.",
   "Spróbuj ponownie": "Спробуйте ще раз", "Wiadomości": "Листи", "Załączniki (otwórz w programie pocztowym):": "Вкладення (відкрийте в поштовій програмі):",
   "Otwórz ponownie": "Відкрити знову", "Oznacz jako zakończone": "Позначити як завершене", "Za rok": "Через рік", "za rok": "через рік", "za 2 lata": "через 2 роки", "za 5 lat": "через 5 років",
   "Niedostępne:": "Недоступно:", "Mytko Workflow nie odpowiada": "Mytko Workflow не відповідає", "logowanie kontem Mytko nie jest skonfigurowane": "вхід через обліковий запис Mytko не налаштовано",
@@ -313,8 +322,8 @@ const UK = {
   "Ta przestrzeń należy do innego konta. Widzisz i edytujesz ją razem z osobami z tej listy.":
     "Цей простір належить іншому обліковому запису. Ви бачите й редагуєте його разом із людьми з цього списку.",
   "Twoje konta": "Ваші облікові записи",
-  "Nie masz jeszcze innych kont. Dodasz je w Porządek → Konta albo zaprosisz kogoś kodem.":
-    "У вас ще немає інших облікових записів. Додайте їх у «Порядок → Облікові записи» або запросіть когось кодом.",
+  "Nie masz jeszcze innych kont. Dodasz je w Ustawienia → Konta albo zaprosisz kogoś kodem.":
+    "У вас ще немає інших облікових записів. Додайте їх у «Налаштування → Облікові записи» або запросіть когось кодом.",
   "Zaproś kodem lub linkiem": "Запросити кодом або посиланням", "Opuść przestrzeń": "Вийти з простору", "Opuść": "Вийти",
   "Przekaż ten kod albo link jednej osobie. Po wpisaniu kodu (lub otwarciu linku) od razu dołączy do przestrzeni. Kod widzisz tylko teraz.":
     "Передайте цей код або посилання одній людині. Після введення коду (або відкриття посилання) вона одразу приєднається до простору. Код видно лише зараз.",
@@ -365,7 +374,7 @@ const PATTERNS = [
   [/^Otwórz ponownie: (.+)$/, "Відкрити знову: $1", "attr"], [/^Oznacz jako zakończone: (.+)$/, "Позначити як завершене: $1", "attr"],
   [/^Usuń podzadanie (.+)$/, "Видалити підзавдання $1", "attr"], [/^Usuń konto (.+)$/, "Видалити обліковий запис $1", "attr"], [/^Usuń (.+)$/, "Видалити $1", "attr"],
   [new RegExp(`^(.+)\\. ${STATUS}\\. Alt i strzałki przenoszą, Enter otwiera\\.$`), (m, title, status) => `${title}. ${UK[status]}. Alt і стрілки переміщують, Enter відкриває.`, "attr"],
-  [new RegExp(`^(.+) — ${STATUS}$`), (m, title, status) => `${title} — ${UK[status]}`, "attr"],
+  [new RegExp(`^(.+) · ${STATUS}$`), (m, title, status) => `${title} · ${UK[status]}`, "attr"],
   [new RegExp(`^Dodaj zadanie do kolumny ${STATUS}$`), (m, status) => `Додати завдання до колонки «${UK[status]}»`, "attr"],
   [new RegExp(`^Pokaż tylko kolumnę ${STATUS}$`), (m, status) => `Показати лише колонку «${UK[status]}»`, "attr"],
   [/^Dodaj zadanie na (\d{4}-\d{2}-\d{2})$/, "Додати завдання на $1", "attr"], [/^Nowe spotkanie (\S+) (\d+):00$/, "Нова зустріч $1 $2:00", "attr"],
@@ -390,15 +399,15 @@ const PATTERNS = [
   [/^Nowe hasło \(co najmniej (\d+) znaków\)$/, "Новий пароль (щонайменше $1 символів)"],
   [/^Masz aktywną sesję Mytko\? Wejdziesz jednym kliknięciem\. Sesja trwa (\d+) (dni|godzinę|godziny|godzin)\.$/,
     (m, n, unit) => `Маєте активну сесію Mytko? Увійдете одним кліком. Сесія триває ${n} ${unit === "dni" ? "дн." : "год"}.`],
-  [/^Zakończone zadania trafiają tu po (\S+) dniach\. Prywatne są (.+), praca i projekty klientów (.+) — razem z notatkami, podzadaniami i historią\.$/,
-    (m, days, own, work) => `Завершені завдання потрапляють сюди через ${days} дн. «Приватне» ${rule(own)}, робота й проєкти клієнтів ${rule(work)} — разом із нотатками, підзавданнями та історією.`],
+  [/^Zakończone zadania trafiają tu po (\S+) dniach\. Prywatne są (.+), praca i projekty klientów (.+), razem z notatkami, podzadaniami i historią\.$/,
+    (m, days, own, work) => `Завершені завдання потрапляють сюди через ${days} дн. «Приватне» ${rule(own)}, робота й проєкти клієнтів ${rule(work)}, разом із нотатками, підзавданнями та історією.`],
   [/^usuwane na zawsze po (\d+) dniach w archiwum$/, (m, days) => rule(m)],
   [/^(.+) · wiadomości, zadania i leady z e-maili$/, (m, box) => `${UK[box] || box} · листи, завдання й ліди з ел. пошти`],
   [/^Spotkanie: (.+)$/, "Зустріч: $1", "attr"],
   [/^Osoby w „(.+)”$/, "Люди в «$1»"], [/^Zaproszenie do „(.+)”$/, "Запрошення до «$1»"], [/^Usuń z przestrzeni: (.+)$/, "Видалити з простору: $1", "attr"],
   [/^Opuścić „(.+)”\? Przestrzeń zniknie z Twojej tablicy, a Twoje zadania z niej wrócą do Twoich Prywatnych\.$/,
     "Вийти з «$1»? Простір зникне з вашої дошки, а ваші завдання з нього повернуться до вашого «Приватне»."],
-  [/^„(.+)” to Ty\? Jego zadania zostaną przypisane do Ciebie, a ten wpis zniknie\.$/, "«$1» — це ви? Його завдання буде призначено вам, а цей запис зникне."],
+  [/^„(.+)” to Ty\? Jego zadania zostaną przypisane do Ciebie, a ten wpis zniknie\.$/, "«$1»: це ви? Його завдання буде призначено вам, а цей запис зникне."],
   [/^Przypisano do Ciebie zadań: (\d+)\.$/, "Призначено вам завдань: $1."],
   [/^Opuszczono „(.+)”\.$/, "Ви вийшли з «$1»."], [/^Dołączono do „(.+)”\.$/, "Ви приєдналися до «$1»."],
   [/^Usunąć (.+) z „(.+)”\? Zadania tej osoby z tej przestrzeni wrócą do jej Prywatnych\.$/, "Видалити $1 з «$2»? Завдання цієї людини з цього простору повернуться до її «Приватне»."],
@@ -417,7 +426,7 @@ const PATTERNS = [
 // Content people write is shown inside these; its text is never translated (their buttons' labels still are).
 const PROTECTED = [
   '[translate="no"]', ".card__title", ".row__title", ".agenda__title", ".subtasks span", ".notes p", ".event", ".week__event span",
-  ".client-row > span", ".chip--client", ".chip--project", ".chip--label", '[data-action="scope"].nav-item--sub > span', '[data-action="client-scope"] > span:not(.folder)', ".crumb:not(.crumb--home)",
+  ".client-row > span", ".chip--client", ".chip--project", ".chip--label", '[data-action="scope"].nav-item--sub > span', '[data-action="client-scope"] > span:not(.folder)',
   ".account__text strong", ".person__name", ".join-space strong", ".mail-row__from", ".mail-row__subject", ".mail-row__snippet", ".mail__reader h2", ".mail__from strong",
   ".mail__body", ".mail-proposals strong", ".brief__section > p", ".timer-dock__text strong", ".popover__item > span:last-child", ".goal__title", ".goal__desc",
 ].join(", ");

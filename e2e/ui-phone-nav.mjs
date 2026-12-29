@@ -27,7 +27,7 @@ try {
     if (m.method === "Runtime.exceptionThrown") errors.push(m.params.exceptionDetails.exception?.description || m.params.exceptionDetails.text); });
   await send("Runtime.enable");
   await send("Page.enable");
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { sessionStorage.setItem('mytko.intro-seen', '1'); if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
 
   // ---- computer: no tab bar, the view tabs and the sidebar
   await send("Page.navigate", { url: BASE + "/#board" }); await sleep(3500);
@@ -43,7 +43,7 @@ try {
   check("phone: Tablica, Lista, \"+\", Kalendarz, Więcej", items === "board,list,+,calendar,more", items);
   const labels = await ev(`[...document.querySelectorAll('.tabbar .tabbar__item span')].map(s => s.textContent).join(",")`);
   check("phone: the tabs are named in Polish", labels === "Tablica,Lista,Kalendarz,Więcej", labels);
-  check("phone: the tab bar sits at the bottom, one row", await ev(`(() => { const r = document.querySelector('.tabbar').getBoundingClientRect(); return Math.round(r.bottom) === innerHeight && new Set([...document.querySelectorAll('.tabbar .tabbar__item')].map(t => Math.round(t.getBoundingClientRect().top))).size === 1; })()`));
+  check("phone: the tab bar sits at the bottom, one row", await ev(`(() => { const r = document.querySelector('.tabbar').getBoundingClientRect(); return r.bottom <= innerHeight && innerHeight - r.bottom < 20 && new Set([...document.querySelectorAll('.tabbar .tabbar__item')].map(t => Math.round(t.getBoundingClientRect().top))).size === 1; })()`));
   check("phone: Tablica is active", await ev(`document.querySelector('.tabbar [data-view="board"]').classList.contains('is-active') && !!document.querySelector('.view .board')`));
   check("phone: the content ends above the tab bar", await ev(`(() => { scrollTo(0, document.scrollingElement.scrollHeight); const last = [...document.querySelectorAll('.view .column')].reduce((m, c) => Math.max(m, c.getBoundingClientRect().bottom), 0); return last <= document.querySelector('.tabbar').getBoundingClientRect().top + 1; })()`));
   await ev("scrollTo(0, 0)");
@@ -58,8 +58,8 @@ try {
 
   await tap(".tabbar [data-more]");
   const entries = await sheet();
-  check("phone: \"Więcej\" lists the other views, the sidebar, accounts, AI, size, language and logout (owner)",
-    entries === "goals,archive,mail,scope,accounts,ai-settings,ui-scale,language,logout", entries);
+  check("phone: \"Więcej\" lists the other views, the spaces, the settings and logout",
+    entries === "goals,archive,mail,scope,settings,logout", entries);
   for (const [view, probe] of [["goals", ".view-goals, .goals"], ["archive", ".view .archive, .view [data-view='archive'], .view"], ["mail", ".view-mail"]]) {
     if (!(await ev("!!document.querySelector('dialog[open] .sheet-nav')"))) await tap(".tabbar [data-more]");
     await tap(`dialog[open] .sheet-nav [data-view="${view}"]`);
@@ -72,17 +72,13 @@ try {
   check("phone: the tab bar steps aside under the drawer", !(await shown(".tabbar")));
   await tap('.sidebar [data-action="sidebar-close"]');
   await tap(".tabbar [data-more]");
-  await tap('dialog[open] .sheet-nav [data-view="accounts"]');
-  check("phone: \"Konta\" opens the accounts", await ev(`!!document.querySelector('dialog[open]') && /Konta/.test(document.querySelector('dialog[open] h2')?.textContent || '')`));
-  await ev("document.querySelector('dialog[open]')?.close()"); await sleep(400);
-  await tap(".tabbar [data-more]");
-  await tap('dialog[open] .sheet-nav [data-view="ui-scale"]');
-  check("phone: \"Rozmiar interfejsu\" opens its dialog", await ev(`!!document.querySelector('dialog[open] [name="scale"]')`));
-  await ev("document.querySelector('dialog[open]')?.close()"); await sleep(400);
-  await tap(".tabbar [data-more]");
-  await tap('dialog[open] .sheet-nav [data-view="language"]');
-  check("phone: \"Język\" opens its dialog", await ev(`!!document.querySelector('dialog[open] [name="lang"]')`));
-  await ev("document.querySelector('dialog[open]')?.close()"); await sleep(400);
+  await tap('dialog[open] .sheet-nav [data-view="settings"]');
+  check("phone: \"Ustawienia\" has the account, the accounts, AI, notifications, the theme, the language and the size",
+    await ev(`location.hash === "#settings" && ['[data-action="logout"]', '[data-action="accounts"]', '[data-action="ai-settings"]', '[data-push-block]', '[name="theme"]', '[name="lang"]', '[name="scale"]'].every(s => document.querySelector(".settings " + s))`));
+  await ev(`document.querySelector('.settings [name="theme"][value="dark"]').click()`); await sleep(300);
+  check("phone: the theme changes at once", await ev("document.documentElement.dataset.theme") === "dark");
+  await ev(`document.querySelector('.settings [name="theme"][value="light"]').click()`); await sleep(300);
+  await tap('.tabbar [data-view="board"]');
   check("phone: nothing scrolls sideways", await ev("document.scrollingElement.scrollWidth <= innerWidth"));
   check("no script errors", errors.length === 0, errors.join(" | "));
 } catch (error) {

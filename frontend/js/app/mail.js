@@ -100,7 +100,7 @@ function inviteHtml(invite) {
     <p><strong>${escapeHtml(invite.title)}</strong><br><span class="muted">${escapeHtml(start)}${invite.location ? ` · ${escapeHtml(invite.location)}` : ""}${invite.organizer ? ` · od ${escapeHtml(invite.organizer)}` : ""}</span></p>
     <div class="mail-card__actions">
       ${invite.link ? `<a class="btn btn--ghost btn--sm" href="${escapeHtml(invite.link)}" target="_blank" rel="noopener noreferrer">${icon("users", 15)}Link do spotkania</a>` : ""}
-      ${canAdd ? `<button type="button" class="btn btn--primary btn--sm" data-mail="invite"${mailState.busy === "invite" ? " disabled" : ""}>${icon("plus", 15)}Dodaj do kalendarza Praca</button>` : ""}
+      ${canAdd ? `<button type="button" class="btn btn--ghost btn--sm" data-mail="invite"${mailState.busy === "invite" ? " disabled" : ""}>${icon("plus", 15)}Dodaj do kalendarza Praca</button>` : ""}
     </div>
   </section>`;
 }
@@ -140,7 +140,7 @@ function readerHtml(data) {
     ${m.tasks.length ? `<ul class="mail__tasks">${m.tasks.map(t => `<li><button type="button" class="client-row" data-mail-task="${t.id}"><span>${escapeHtml(t.title)}</span><small class="muted">${STATUS_LABELS[t.status] || ""}</small></button></li>`).join("")}</ul>` : ""}
     ${m.brief ? `<section class="mail-card mail-card--ai"><h3>${icon("note", 18)}Notatki ze spotkania → brief</h3>
       <p>${m.brief.eventId ? "Tasks przypisał je do spotkania i przygotował brief." : "Nie znaleziono spotkania: brief czeka bez przypisania."}</p>
-      <div class="mail-card__actions"><button type="button" class="btn btn--primary btn--sm" data-mail="brief">Otwórz brief</button></div></section>` : ""}
+      <div class="mail-card__actions"><button type="button" class="btn btn--ghost btn--sm" data-mail="brief">Otwórz brief</button></div></section>` : ""}
     ${inviteHtml(m.invite)}
     ${suggestionHtml(m, data.ai)}
     <pre class="mail__body">${bodyHtml(m.bodyText)}</pre>

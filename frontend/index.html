@@ -1,38 +1,43 @@
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="pl" data-look="calm">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0b110d">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#dbdacf">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tasks">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="./manifest.webmanifest">
 <title>Mytko Tasks</title>
-<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-48.png">
-<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="./icons/favicon.svg?v=2">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png?v=2">
+<link rel="icon" type="image/png" sizes="48x48" href="./icons/favicon-48.png?v=2">
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png?v=2">
+<!-- The theme (light, dark or as the device) before the first paint: Mytko Kit, js/theme.js -->
+<script src="./vendor/mytko-kit/js/theme.js"></script>
+<link rel="preload" href="./vendor/mytko-kit/assets/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="./vendor/mytko-kit/assets/fonts/Fredoka-PL-Bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./vendor/mytko-kit/styles/look-calm-fonts.css">
 <link rel="stylesheet" href="./dist/style.css">
 </head>
 <body>
-<!-- Start-up screen (js/startup.js): in the page itself, so it shows at once on every load. -->
-<div class="startup" id="startup" role="main" aria-busy="true">
-  <div class="orbits orbits--startup" aria-hidden="true">
-    <span class="orbits__sphere orbits__sphere--a"></span><span class="orbits__sphere orbits__sphere--b"></span>
-    <span class="orbits__ring orbits__ring--outer"><i></i><i></i></span><span class="orbits__ring orbits__ring--inner"><i></i><i></i></span>
-  </div>
-  <div class="startup__content">
-    <div class="startup__tile"><img src="./icons/icon-512.png" alt="" width="196" height="196"></div>
-    <p class="startup__wordmark" aria-hidden="true">mytko <span>tasks</span></p>
-    <h1 class="startup__title">Mytko <span>Tasks</span></h1>
-    <div class="startup__bar" role="progressbar" aria-label="Uruchamianie Mytko Tasks" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" data-done="0"><span></span></div>
-    <p class="startup__status" aria-live="polite">Weryfikacja sesji…</p>
-  </div>
+<!-- Start-up screen (Mytko Kit ui.js startIntro, js/intro.js): in the page itself, so it shows at once on every load. The
+     animation plays once per opening of the app; after a refresh, or with less motion asked for, the mark stands still. -->
+<div class="intro intro--still" id="startup" role="main" aria-busy="true">
+  <mytko-loader variant="favicon" bare manual speed="1.25" aria-hidden="true"></mytko-loader>
+  <svg class="intro__mark" viewBox="-320 -200 640 400" width="208" height="130" aria-hidden="true" focusable="false">
+    <g fill="none" stroke="currentColor" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"><path d="M-269,145L-235,-145L-85,55"/><path d="M99,145L65,-145L-85,55"/></g>
+    <circle cx="237" cy="113" r="70" fill="#93e600"/>
+  </svg>
+  <h1 class="visually-hidden">Mytko Tasks</h1>
+  <div class="visually-hidden" role="progressbar" aria-label="Uruchamianie Mytko Tasks" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0" data-done="0"></div>
+  <div class="intro__foot"><p class="intro__status" aria-live="polite">Weryfikacja sesji…</p></div>
 </div>
 <div id="auth" hidden></div>
 <div id="app" hidden></div>
 <noscript>Włącz JavaScript, aby korzystać z Mytko Tasks.</noscript>
+<script type="module" src="./vendor/mytko-kit/js/intro.js"></script>
 <script type="module" src="./js/main.js"></script>
 </body>
 </html>

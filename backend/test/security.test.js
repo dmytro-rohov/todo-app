@@ -182,7 +182,8 @@ describe("secure headers", () => {
     const csp = res.headers.get("content-security-policy");
     assert.match(csp, /default-src 'self'/);
     assert.match(csp, /script-src 'self'(;|$)/);
-    assert.match(csp, /style-src 'self'(;|$)/);
+    assert.match(csp, /style-src 'self' 'sha256-[A-Za-z0-9+/=]+'(;|$)/); // the start-up animation's one fixed sheet (Mytko Kit)
+    assert.doesNotMatch(csp, /unsafe-inline/);
     assert.match(csp, /frame-ancestors 'none'/);
     assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/);
     assert.equal(res.headers.get("x-content-type-options"), "nosniff");

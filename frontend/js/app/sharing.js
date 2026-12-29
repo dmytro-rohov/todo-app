@@ -46,7 +46,7 @@ export function openSpacePeople(space, onChange = null) {
         ${accounts.length ? `<div class="people__picks">${accounts.map(user => `<label class="check people__pick${user.disabledAt ? " is-disabled" : ""}">
           <input type="checkbox" data-account="${user.id}"${inside.has(user.id) ? " checked" : ""}${user.disabledAt && !inside.has(user.id) ? " disabled" : ""}>
           ${avatarHtml(user)}<span class="person__name">${escapeHtml(user.name)}</span></label>`).join("")}</div>`
-          : '<p class="muted">Nie masz jeszcze innych kont. Dodasz je w Porządek → Konta albo zaprosisz kogoś kodem.</p>'}</section>` : ""}
+          : '<p class="muted">Nie masz jeszcze innych kont. Dodasz je w Ustawienia → Konta albo zaprosisz kogoś kodem.</p>'}</section>` : ""}
       <div class="dialog__actions">
         ${space.mine ? `<button type="button" class="btn btn--primary" data-invite>${icon("plus", 18)}Zaproś kodem lub linkiem</button>`
           : '<button type="button" class="btn btn--danger" data-leave>Opuść przestrzeń</button>'}

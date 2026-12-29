@@ -24,7 +24,7 @@ function when(value) {
 }
 
 function historyValue(field, value) {
-  if (value === null || value === "") return "—";
+  if (value === null || value === "") return "-";
   if (field === "status") return STATUS_LABELS[value] || value;
   if (field === "space_id") return lookup.space(Number(value))?.name || `#${value}`;
   if (field === "project_id") return lookup.project(Number(value))?.name || `#${value}`;
@@ -166,7 +166,7 @@ function workflowRowHtml(task) {
   const action = requested
     ? `<button type="button" class="btn btn--ghost btn--sm" data-d="workflow-off">Wycofaj</button>`
     : !space?.agentVisible ? `<small class="muted">Ta przestrzeń nie jest widoczna dla agentów</small>`
-      : !workflowReady() ? `<small class="muted">Połączenie z Mytko Workflow jest wyłączone (Porządek → AI i Workflow)</small>`
+      : !workflowReady() ? `<small class="muted">Połączenie z Mytko Workflow jest wyłączone (Ustawienia → AI i Workflow)</small>`
         : `<button type="button" class="btn btn--ghost btn--sm" data-d="workflow-on">${icon("layers", 15)}Wyślij do Workflow</button>`;
   // why the AI routing thinks so (sent by AI, or only marked)
   const ai = task.aiReason && (task.aiCoding || task.workflowRequestedBy === "ai")
