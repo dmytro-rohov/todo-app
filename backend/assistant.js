@@ -39,12 +39,12 @@ const CANDIDATES = 5;
 // The private space said by its kind: these words in their forms, alone or with "space" ("prywatnej", "private space").
 // Always the owner's private space, whatever others name a shared space or a project, so a private task is never
 // published. Any other name with such a word in it ("ПриватБанк", "Prywatne rodzinne") is a name, and only an exact one.
-// every case of the adjective and its adverb; the Cyrillic endings are the Ukrainian ones, then the Russian ones
-const CYRILLIC = "ий|а|е|і|у|о|ого|ої|ому|ій|ою|им|ім|их|ими|ый|ая|ое|ые|ой|ую|ом|ым|ых|ыми";
+// every case of the adjective, its adverb and its noun (privacy); the Cyrillic endings: Ukrainian, then Russian
+const CYRILLIC = "ий|а|е|і|у|о|ого|ої|ому|ій|ою|им|ім|их|ими|ість|ості|істю|остей|ый|ая|ое|ые|ой|ую|ом|ым|ых|ыми|ость|ости|остью";
 // stem → its endings (none: the bare stem, "prywat", "приват"); both patterns below are made of this one list
 const PRIVATE_STEMS = {
-  prywat: "n(?:y|a|e|i|ą|ie|o|ej|ego|emu|ym|ymi|ych)?", privat: "e(?:ly)?",
-  приват: `у|і|ом|н(?:${CYRILLIC})?`, особист: CYRILLIC
+  prywat: "a|y|ę|ą|o|n(?:y|a|e|i|ą|ie|iej|o|ej|ego|emu|ym|ymi|ych|ość|ości|ością)?", privat: "e(?:ly|ness)?", privac: "y",
+  приват: `у|і|ом|и|ів|ам|ами|ах|н(?:${CYRILLIC})?`, особист: CYRILLIC
 };
 const PRIVATE_FORMS = Object.entries(PRIVATE_STEMS).map(([stem, endings]) => `${stem}(?:${endings})?`).join("|");
 const SPACE_FORMS = "przestrze(?:ń|ni|nią)|space|прост(?:ір|ору|орі|ором|орові)";
