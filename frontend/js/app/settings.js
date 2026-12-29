@@ -1,7 +1,7 @@
 // Settings: everything about the account and this device in one view, as in the other Mytko apps: the account, the
 // accounts and AI (the owner), notifications, the theme, the language and the interface size. The blocks are the Mytko
 // Kit's (shell.js, push.js; theme.js handles the theme itself). Drawn once when opened: refreshSettings() renews only the
-// account, so the switches keep their state while the tasks reload in the background.
+// account and the owner's blocks (the state of Workflow), so the switches keep their state while the tasks reload in the background.
 import { escapeHtml } from "../../vendor/mytko-kit/js/core.js";
 import { icon } from "../../vendor/mytko-kit/js/icons.js";
 import { mountPushBlock, pushBlock } from "../../vendor/mytko-kit/js/push.js";
@@ -50,7 +50,7 @@ function ownerHtml() {
 export function renderSettings() {
   return `<div class="settings">
     <section class="settings-block" data-settings-account>${accountHtml()}</section>
-    ${isMember() ? "" : ownerHtml()}
+    ${isMember() ? "" : `<div class="settings" data-settings-owner>${ownerHtml()}</div>`}
     ${pushBlock()}
     ${themeBlock()}
     <section class="settings-block">
@@ -68,6 +68,8 @@ export function afterSettingsRender(view) {
 
 export function refreshSettings(view) {
   view.querySelector("[data-settings-account]").innerHTML = accountHtml();
+  const owner = view.querySelector("[data-settings-owner]");
+  if (owner) owner.innerHTML = ownerHtml();
 }
 
 export function bindSettings(root) {

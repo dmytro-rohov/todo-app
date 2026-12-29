@@ -89,6 +89,27 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     assert.deepEqual([(await task(plain.body.data.id)).dueDate, (await task(plain.body.data.id)).date], [null, form.date], "no day said: none, as the form left empty");
   });
 
+  test("two spaces with a project of the same name: the space said with it decides, for adding, listing and moving", async () => {
+    const home = (await call("/api/spaces", "POST", { name: "Dom", color: "#16a34a" })).body;
+    const family = (await call("/api/spaces", "POST", { name: "Dom rodzinny", color: "#0ea5e9" })).body;
+    const project = async (name, space) => (await call("/api/projects", "POST", { name, color: "#16a34a", spaceId: space.id })).body;
+    const here = await project("Ogród", home), there = await project("Ogród", family);
+    await project("Dach", family);
+
+    const added = await run("tasks.add_task", { title: "Posadzić róże", project: "ogród", space: "Dom rodzinny" });
+    assert.equal(added.status, 200, JSON.stringify(added.body));
+    assert.deepEqual([(await task(added.body.data.id)).projectId, (await task(added.body.data.id)).spaceId], [there.id, family.id]);
+    const other = (await run("tasks.add_task", { title: "Skosić trawę", project: "ogród", space: "dom" })).body.data.id;
+    assert.equal((await task(other)).projectId, here.id);
+    assert.deepEqual((await run("tasks.list", { project: "ogród", space: "dom rodzinny" })).body.data.tasks.map(t => t.id), [added.body.data.id]);
+    assert.equal((await run("tasks.update_task", { task: "skosić", project: "ogród", space: "dom rodzinny" })).status, 200);
+    assert.deepEqual([(await task(other)).projectId, (await task(other)).spaceId], [there.id, family.id]);
+
+    // "Dom" is not "Dom rodzinny": a project that is only there is refused, nothing lands in the wrong space
+    const wrong = await run("tasks.add_task", { title: "Naprawić rynnę", project: "dach", space: "Dom" });
+    assert.deepEqual([wrong.status, wrong.body.message], [400, "Project \"Dach\" belongs to the space \"Dom rodzinny\""]);
+  });
+
   test("tasks.list: open tasks with ids, a day, a range, a column, a project, words", async () => {
     const space = (await call("/api/spaces", "POST", { name: "Dom", color: "#16a34a" })).body;
     const project = (await call("/api/projects", "POST", { name: "Remont", color: "#16a34a", spaceId: space.id })).body;
