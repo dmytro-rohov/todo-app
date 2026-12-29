@@ -128,6 +128,10 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     assert.deepEqual(await place({ project: "Private garden", space: "Prywatne rodzinne" }), [relatives.id, garden.id]);
     assert.deepEqual(await place({ project: "prywatne" }), [priv.id, null], "said as the project: no project, the private space");
     assert.deepEqual(await place({ space: "prywatnej" }), [priv.id, null]);
+    // even when a shared space or a project has exactly that name: what is private is never published
+    const trap = (await call("/api/spaces", "POST", { name: "Private", color: "#16a34a", shared: true })).body;
+    await project("Prywatne", trap);
+    for (const input of [{ space: "private" }, { project: "prywatne" }]) assert.deepEqual(await place(input), [priv.id, null], JSON.stringify(input));
 
     // the exact name wins over a longer one that happens to be here; two of the same name are refused and nothing is written
     await project("Dach garażu", home);
