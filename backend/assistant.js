@@ -36,7 +36,8 @@ const LIMIT = 15;
 const LIST_LIMIT = 25;
 const CANDIDATES = 5;
 // what the owner may say for the private space, for "no one" / "no project" / "no deadline", and for themselves
-const PRIVATE_WORDS = /^(prywatn|private|приват|особист)/i;
+// the private space said by its kind, in one word ("prywatne", "prywatnej", "приватне"); a longer name is a name
+const PRIVATE_WORDS = /^(prywatn|private|приват|особист)\p{L}*$/iu;
 const NONE_WORDS = /^(none|nobody|no one|nikt|nikogo|brak|bez|нікого|ніхто|немає|без)(\s|$)/i;
 const ME_WORDS = /^(me|myself|ja|mnie|я|мене|мені)$/i;
 // the board's column names (frontend/js/app/logic.js STATUS_LABELS), for the owner's summaries
@@ -140,12 +141,14 @@ async function findTask(db, said, { prefer = row => row.status !== "done", archi
   }
 }
 
+const projectRows = async db => (await db.query(
+  `SELECT p.id, p.name, p.space_id AS "spaceId", s.name AS "spaceName" FROM projects p JOIN spaces s ON s.id = p.space_id
+    WHERE p.archived_at IS NULL AND ${visibleProject("p", "$1::integer")} ORDER BY p.position, p.id`, [null])).rows;
+
 // A project by name; in `space` (a row of findSpace) when one is named with it, so two spaces may hold projects of the
 // same name. A project that is only elsewhere is refused with the space it belongs to.
 async function findProject(db, said, space = null) {
-  const projects = (await db.query(
-    `SELECT p.id, p.name, p.space_id AS "spaceId", s.name AS "spaceName" FROM projects p JOIN spaces s ON s.id = p.space_id
-      WHERE p.archived_at IS NULL AND ${visibleProject("p", "$1::integer")} ORDER BY p.position, p.id`, [null])).rows;
+  const projects = await projectRows(db);
   if (!space) {
     const same = named(projects, said);
     if (new Set(same.map(project => project.spaceId)).size > 1) {
@@ -166,7 +169,9 @@ async function findSpace(db, said) {
   const spaces = (await db.query(`SELECT s.id, s.name FROM spaces s WHERE ${visibleSpace("s", "$1::integer")} ORDER BY s.position, s.id`, [null])).rows;
   if (PRIVATE_WORDS.test(said.trim())) {
     const { private: id } = await defaultSpaces(db);
-    return spaces.find(space => space.id === id) || { id, name: "Prywatne" };
+    // a space the owner gave exactly that name is that space, unless it is the private one itself
+    const exact = spaces.filter(space => lower(space.name) === lower(said));
+    if (!exact.length || exact.some(space => space.id === id)) return spaces.find(space => space.id === id) || { id, name: "Prywatne" };
   }
   return byName(spaces, said, "space", { one: true });
 }
@@ -185,16 +190,17 @@ async function findAssignee(db, said) {
 // Where the owner's task goes: { spaceId, projectId, space, project, label }: the owner's private space unless a space
 // or a project is named (a project brings its own space; a space named with it must be that one).
 async function destination(db, input) {
-  const given = value => typeof value === "string" && value.trim() && !PRIVATE_WORDS.test(value.trim());
-  if (given(input.project)) {
-    const project = await findProject(db, input.project, input.space?.trim() ? await findSpace(db, input.space) : null); // also the private one
-    return { spaceId: project.spaceId, projectId: project.id, space: project.spaceName, project: project.name, label: `${project.spaceName} › ${project.name}` };
-  }
-  if (given(input.space)) {
-    const space = await findSpace(db, input.space);
-    return { spaceId: space.id, projectId: null, space: space.name, project: null, label: space.name };
+  const said = value => (typeof value === "string" ? value.trim() : "");
+  // "prywatne" said as the project means no project, unless there is one of that name
+  const project = said(input.project);
+  const isProject = project && (!PRIVATE_WORDS.test(project) || (await projectRows(db)).some(row => lower(row.name) === lower(project)));
+  const space = said(input.space) ? await findSpace(db, input.space) : null;
+  if (isProject) {
+    const found = await findProject(db, project, space);
+    return { spaceId: found.spaceId, projectId: found.id, space: found.spaceName, project: found.name, label: `${found.spaceName} › ${found.name}` };
   }
   const { private: privateSpace } = await defaultSpaces(db);
+  if (space && space.id !== privateSpace) return { spaceId: space.id, projectId: null, space: space.name, project: null, label: space.name };
   return { spaceId: privateSpace ?? null, projectId: null, space: null, project: null, label: "" };
 }
 

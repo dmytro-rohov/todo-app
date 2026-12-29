@@ -117,6 +117,18 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     assert.equal(which.status, 400);
     assert.match(which.body.message, /^Which project "Ogród"\? There is one in: .*Dom rodzinny/);
 
+    // a name that only begins like the private space is a name: of a space and of a project
+    const relatives = (await call("/api/spaces", "POST", { name: "Prywatne rodzinne", color: "#16a34a" })).body;
+    const theirs = await project("Ogród", relatives), garden = await project("Private garden", relatives);
+    const place = async input => { const answer = await run("tasks.add_task", { title: "Gdzie trafi", ...input }); assert.equal(answer.status, 200, JSON.stringify(answer.body));
+      const row = await task(answer.body.data.id); return [row.spaceId, row.projectId]; };
+    assert.deepEqual(await place({ project: "ogród", space: "Prywatne rodzinne" }), [relatives.id, theirs.id]);
+    assert.deepEqual(await place({ space: "Prywatne rodzinne" }), [relatives.id, null]);
+    assert.deepEqual(await place({ project: "Private garden" }), [relatives.id, garden.id]);
+    assert.deepEqual(await place({ project: "Private garden", space: "Prywatne rodzinne" }), [relatives.id, garden.id]);
+    assert.deepEqual(await place({ project: "prywatne" }), [priv.id, null], "said as the project: no project, the private space");
+    assert.deepEqual(await place({ space: "prywatnej" }), [priv.id, null]);
+
     // the exact name wins over a longer one that happens to be here; two of the same name are refused and nothing is written
     await project("Dach garażu", home);
     await project("Taras", home); await project("Taras", home);
