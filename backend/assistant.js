@@ -36,9 +36,13 @@ const LIMIT = 15;
 const LIST_LIMIT = 25;
 const CANDIDATES = 5;
 // what the owner may say for the private space, for "no one" / "no project" / "no deadline", and for themselves
-// the private space said by its kind, in one word ("prywatne", "prywatnej", "приватне"): always the owner's private space,
-// whatever others name a shared space or a project, so a private task is never published; a longer name is a name
-const PRIVATE_WORDS = /^(prywatn|private|приват|особист)\p{L}*$/iu;
+// The private space said by its kind: these words in their forms, alone or with "space" ("prywatnej", "private space").
+// Always the owner's private space, whatever others name a shared space or a project, so a private task is never
+// published. Any other name with such a word in it ("ПриватБанк", "Prywatne rodzinne") is a name, and only an exact one.
+const PRIVATE_FORMS = "prywatn(?:[yaeią]|ie|ej|ego|emu|ym|ymi|ych)|private|приватн(?:ий|[аеуіо]|ої|ого|ому|им|ій|их|ими)|особист(?:ий|[аеуіо]|ої|ого|ому|им|ій|их|ими)";
+const SPACE_FORMS = "przestrze(?:ń|ni|nią)|space|прост(?:ір|ору|орі|ором)";
+const PRIVATE_WORDS = new RegExp(`^(?:(?:${SPACE_FORMS})\\s+)?(?:${PRIVATE_FORMS})(?:\\s+(?:${SPACE_FORMS}))?$`, "iu");
+const PRIVATE_NAME = /(^|\P{L})(prywatn|private|приват|особист)/iu;
 const NONE_WORDS = /^(none|nobody|no one|nikt|nikogo|brak|bez|нікого|ніхто|немає|без)(\s|$)/i;
 const ME_WORDS = /^(me|myself|ja|mnie|я|мене|мені)$/i;
 // the board's column names (frontend/js/app/logic.js STATUS_LABELS), for the owner's summaries
@@ -67,7 +71,7 @@ function named(rows, said) {
   const wanted = lower(said);
   const name = row => row.name.toLocaleLowerCase("pl");
   const exact = rows.filter(row => name(row) === wanted);
-  if (exact.length) return exact;
+  if (exact.length || PRIVATE_NAME.test(wanted)) return exact; // about something private: never guessed
   return [rows.filter(row => name(row).startsWith(wanted)), [...wanted].length >= 3 ? rows.filter(row => name(row).includes(wanted)) : []]
     .find(list => list.length === 1) || [];
 }
