@@ -105,6 +105,18 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     assert.equal((await run("tasks.update_task", { task: "skosić", project: "ogród", space: "dom rodzinny" })).status, 200);
     assert.deepEqual([(await task(other)).projectId, (await task(other)).spaceId], [there.id, family.id]);
 
+    // "Prywatne" said with a project is a space like any other: a private task never lands in a shared project of that name
+    const priv = (await call("/api/spaces")).body.find(s => s.key === "private");
+    const mine = await project("Ogród", priv);
+    const own = await run("tasks.add_task", { title: "Kupić sekator", project: "ogród", space: "Prywatne" });
+    assert.deepEqual([(await task(own.body.data.id)).projectId, (await task(own.body.data.id)).spaceId], [mine.id, priv.id]);
+    const refused = await run("tasks.add_task", { title: "Sekret", project: "dach", space: "prywatne" });
+    assert.deepEqual([refused.status, refused.body.message], [400, "Project \"Dach\" belongs to the space \"Dom rodzinny\""]);
+    // no space said and more than one such project: a question back, not the first one found
+    const which = await run("tasks.add_task", { title: "Podlać", project: "ogród" });
+    assert.equal(which.status, 400);
+    assert.match(which.body.message, /^Which project "Ogród"\? There is one in: .*Dom rodzinny/);
+
     // "Dom" is not "Dom rodzinny": a project that is only there is refused, nothing lands in the wrong space
     const wrong = await run("tasks.add_task", { title: "Naprawić rynnę", project: "dach", space: "Dom" });
     assert.deepEqual([wrong.status, wrong.body.message], [400, "Project \"Dach\" belongs to the space \"Dom rodzinny\""]);

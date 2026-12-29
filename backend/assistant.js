@@ -145,6 +145,10 @@ async function findProject(db, said, space = null) {
       WHERE p.archived_at IS NULL AND ${visibleProject("p", "$1::integer")} ORDER BY p.position, p.id`, [null])).rows;
   const there = space && named(projects.filter(project => project.spaceId === space.id), said);
   if (there) return there;
+  const same = projects.filter(project => lower(project.name) === lower(said));
+  if (!space && same.length > 1) {
+    throw new kit.AssistantError(`Which project "${same[0].name}"? There is one in: ${same.map(project => project.spaceName).join(", ")}. Ask the owner, then give the space too.`);
+  }
   const project = byName(projects, said, "project");
   if (space) throw new kit.AssistantError(`Project "${project.name}" belongs to the space "${project.spaceName}"`);
   return project;
@@ -176,7 +180,7 @@ async function findAssignee(db, said) {
 async function destination(db, input) {
   const given = value => typeof value === "string" && value.trim() && !PRIVATE_WORDS.test(value.trim());
   if (given(input.project)) {
-    const project = await findProject(db, input.project, given(input.space) ? await findSpace(db, input.space) : null);
+    const project = await findProject(db, input.project, input.space?.trim() ? await findSpace(db, input.space) : null); // also the private one
     return { spaceId: project.spaceId, projectId: project.id, space: project.spaceName, project: project.name, label: `${project.spaceName} › ${project.name}` };
   }
   if (given(input.space)) {
