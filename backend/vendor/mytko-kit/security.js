@@ -278,11 +278,14 @@ function csrfProtection({ publicOrigin }) {
 // ---- headers ----------------------------------------------------------------
 // imgBlob: images may come from blob: URLs (a photo's preview before it is sent: Finance); an app without such previews
 // (Tasks) leaves it out.
-function contentSecurityPolicy({ imgBlob = true } = {}) {
+// intro (0.41.0): the start-up animation of the calm look (frontend/js/intro.js) brings one style sheet of a fixed text in
+// its shadow tree; it is allowed by its hash (test/backend/security.test.js compares it with the file).
+const INTRO_STYLE = "'sha256-0sCZQajyJvMMYSzcOsAx5tm0R18TlmGLocUqNErRe6I='";
+function contentSecurityPolicy({ imgBlob = true, intro = false } = {}) {
   return [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self'",
+    intro ? `style-src 'self' ${INTRO_STYLE}` : "style-src 'self'",
     imgBlob ? "img-src 'self' data: blob:" : "img-src 'self' data:",
     "font-src 'self'",
     "connect-src 'self'",
@@ -294,8 +297,8 @@ function contentSecurityPolicy({ imgBlob = true } = {}) {
 }
 const CONTENT_SECURITY_POLICY = contentSecurityPolicy();
 
-function securityHeaders({ isProduction, imgBlob = true }) {
-  const policy = contentSecurityPolicy({ imgBlob });
+function securityHeaders({ isProduction, imgBlob = true, intro = false }) {
+  const policy = contentSecurityPolicy({ imgBlob, intro });
   return (req, res, next) => {
     res.set({
       "Cache-Control": "no-store",

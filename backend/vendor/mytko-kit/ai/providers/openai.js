@@ -6,10 +6,13 @@ module.exports = {
   // no default: the model is chosen explicitly with AI_MODEL
   defaultModel: null,
 
-  request(ai, { system, content, tool, images = [] }) {
-    // pictures as data: URLs after the text (Chat Completions' image_url parts)
-    const user = images.length
-      ? [{ type: "text", text: content }, ...images.map(image => ({ type: "image_url", image_url: { url: `data:${image.mediaType};base64,${image.data}` } }))]
+  request(ai, { system, content, tool, images = [], documents = [] }) {
+    // pictures as data: URLs after the text (Chat Completions' image_url parts), documents as file parts (a service
+    // without them refuses the request: code "rejected")
+    const user = images.length || documents.length
+      ? [{ type: "text", text: content },
+        ...images.map(image => ({ type: "image_url", image_url: { url: `data:${image.mediaType};base64,${image.data}` } })),
+        ...documents.map((document, index) => ({ type: "file", file: { filename: document.name || `document-${index + 1}.pdf`, file_data: `data:${document.mediaType};base64,${document.data}` } }))]
       : content;
     return {
       url: `${ai.apiBase}/v1/chat/completions`,

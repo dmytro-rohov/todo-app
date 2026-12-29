@@ -1,0 +1,19 @@
+// Mytko Kit: account pictures (avatar.js, 0.19.0; its own file since 0.21.0): the round badge (initials or the photo),
+// the Settings button with a camera, the editor's crop and zoom. Part of kit.components (the default sheet is the same as
+// before); an app without Sass links styles/dist/avatar.css (npm run css) instead: it needs the Mytko tokens.
+@mixin avatar {
+    .avatar {
+        display: inline-grid; place-items: center; flex: 0 0 auto; width: 2.125rem; height: 2.125rem; border-radius: 50%;
+        background: #2c372e; color: #f2f7f2; font-size: 0.8125rem; font-weight: 750; letter-spacing: .02em;
+        &--lime { background: var(--accent); color: var(--accent-contrast); }
+        &--lg { width: 3.25rem; height: 3.25rem; font-size: 1.125rem; }
+    }
+    // account pictures (avatar.js, 0.19.0): the photo in the round badge, the Settings button with a camera, the editor
+    .avatar--photo { overflow: hidden; padding: 0; background: var(--surface-3); img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; } }
+    .avatar-edit { position: relative; flex: none; padding: 0; border-radius: 50%; }
+    .avatar-edit__badge { position: absolute; right: -0.125rem; bottom: -0.125rem; display: grid; place-items: center; width: 1.5rem; height: 1.5rem;
+        border: 2px solid var(--surface); border-radius: 50%; background: var(--accent); color: var(--accent-contrast); }
+    .avatar-crop { display: block; width: min(17.5rem, 100%); aspect-ratio: 1; margin: 0 auto; border-radius: 1.375rem; background: #050806; touch-action: none; cursor: grab;
+        &:active { cursor: grabbing; } &:focus-visible { outline: 0.1875rem solid #79bf55; outline-offset: 0.1875rem; } }
+    .avatar-zoom input { padding: 0; min-height: 0; border: 0; background: none; accent-color: var(--accent); }
+}

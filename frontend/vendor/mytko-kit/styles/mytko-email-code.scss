@@ -1,0 +1,14 @@
+// The e-mail code login dialog alone (email-code.js), for an app without Sass: compiled into dist/email-code.css by
+// npm run css (tools/build-css.mjs; a test checks it is up to date). It needs the Mytko tokens and the kit's basic
+// components (_email-code.scss); the layers are declared in the Mytko order, so the sheet may be linked before or after
+// the app's own.
+@use "index" as kit;
+@layer reset, base, components, views, auth, device;
+
+@layer components {
+    @include kit.email-code;
+}
+
+@layer device {
+    @include kit.email-code-device;
+}

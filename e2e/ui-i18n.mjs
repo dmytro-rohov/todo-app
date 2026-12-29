@@ -61,18 +61,20 @@ try {
   await send("Runtime.enable");
   await send("Page.enable");
   // e2e checks the Polish texts: a fresh test profile starts in Polish (Ukrainian is the default on a new device)
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { sessionStorage.setItem('mytko.intro-seen', '1'); if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
   await send("Page.navigate", { url: BASE + "/" }); await sleep(3500);
   check("Polish when chosen (the test profile starts in Polish)", await ev(`document.documentElement.lang`) === "pl" && await text('[data-action="new-task"]') === "Nowe zadanie", await text('[data-action="new-task"]'));
 
-  await click('[data-action="language"]');
-  check("the language dialog lists Polski and Українська", await ev(`[...document.querySelectorAll('dialog[open] [name="lang"]')].map(i => i.parentElement.textContent.trim()).join("|")`) === "PolskiPL|УкраїнськаУКР");
-  check("…as option cards: radio dots stay small, the chosen one is highlighted", await ev(`(() => { const r = document.querySelector('dialog[open] [name="lang"]').getBoundingClientRect();
-    const chosen = document.querySelector('dialog[open] .check:has(input:checked)'); return r.width <= 24 && r.height <= 24 && getComputedStyle(chosen).borderColor !== getComputedStyle(document.querySelector('dialog[open] .check:not(:has(input:checked))')).borderColor; })()`));
+  const settings = async () => { await click('[data-action="settings"]'); await sleep(600); };
+  await settings();
+  check("the language setting lists Polski and Українська", await ev(`[...document.querySelectorAll('.settings [name="lang"]')].map(i => i.parentElement.textContent.trim()).join("|")`) === "УкраїнськаУКР|PolskiPL");
+  check("…as option cards: radio dots stay small, the chosen one is highlighted", await ev(`(() => { const r = document.querySelector('.settings [name="lang"]').getBoundingClientRect();
+    const chosen = document.querySelector('.settings .check:has([name="lang"]:checked)'); return r.width <= 24 && r.height <= 24 && getComputedStyle(chosen).color !== getComputedStyle(document.querySelector('.settings .check:has([name="lang"]:not(:checked))')).color; })()`));
   if (process.env.SHOTS) { const { result } = await send("Page.captureScreenshot", { format: "png" });
     (await import("node:fs")).writeFileSync(`${process.env.SHOTS}/dialog-language.png`, Buffer.from(result.data, "base64")); }
-  await click('dialog[open] [name="lang"][value="uk"]'); await sleep(3500);
+  await click('.settings [name="lang"][value="uk"]'); await sleep(3500);
   check("after choosing Українська the page is in Ukrainian", await ev(`document.documentElement.lang`) === "uk", await ev("document.documentElement.lang"));
+  await send("Page.navigate", { url: `${BASE}/#board` }); await sleep(1200);
   check("buttons are translated", await text('[data-action="new-task"]') === "Нове завдання", await text('[data-action="new-task"]'));
   check("board columns are translated", await ev(`[...document.querySelectorAll('.column__head h2, .column h2')].map(h => h.textContent.trim()).join("|")`).then(v => /До виконання/.test(v) && /В роботі/.test(v)),
     await ev(`[...document.querySelectorAll('.column__head h2, .column h2')].map(h => h.textContent.trim()).join("|")`));
@@ -81,7 +83,10 @@ try {
   check("its buttons are labelled in Ukrainian, with the title as written",
     await ev(`document.querySelector('.card[data-id="${kept.id}"] [data-card="timer-start"]').getAttribute("aria-label")`) === "Почати роботу: Usuń stare pliki z dysku");
   check("priorities are translated", await text(`.card[data-id="${dom.id}"] .chip--p1`) === "Високий", await text(`.card[data-id="${dom.id}"] .chip--p1`));
-  check("the setting shows УКР", await text('[data-action="language"] em') === "УКР");
+  await settings();
+  check("the setting shows Українська", await ev(`document.querySelector('.settings [name="lang"]:checked').value`) === "uk");
+  await collect("settings"); await shot("settings");
+  await send("Page.navigate", { url: `${BASE}/#board` }); await sleep(800);
   await collect("board"); await shot("board");
 
   for (const [hash, name] of [["list", "list"], ["calendar", "calendar"], ["archive", "archive"], ["mail", "mail"], ["goals", "goals"]]) {
@@ -108,13 +113,13 @@ try {
     await click(`[data-action="manage"][data-tab="${tab}"]`); await collect(`manage ${tab}`);
     await ev(`document.querySelector('dialog[open]')?.close()`); await sleep(300);
   }
+  await settings();
   if (await ev(`!!document.querySelector('[data-action="accounts"]')`)) { await click('[data-action="accounts"]'); await collect("accounts"); await ev(`document.querySelector('dialog[open]')?.close()`); }
-  await click('[data-action="ui-scale"]'); await collect("scale"); await ev(`document.querySelector('dialog[open]')?.close()`);
-  await click('[data-action="notifications"], .bell'); await collect("notifications");
+  await click('.bell'); await collect("notifications");
   await send("Page.navigate", { url: `${BASE}/#mail` }); await sleep(3000); await shot("mail");
 
   await send("Page.navigate", { url: `${BASE}/` }); await sleep(2500);
-  await click('[data-action="language"]'); await click('dialog[open] [name="lang"][value="pl"]'); await sleep(3500);
+  await settings(); await click('.settings [name="lang"][value="pl"]'); await sleep(3500);
   check("back to Polish", await ev(`document.documentElement.lang`) === "pl" && await text('[data-action="new-task"]') === "Nowe zadanie",
     `${await ev("document.documentElement.lang")} ${await text('[data-action="new-task"]')} ${await ev("localStorage.getItem('mytko-tasks:lang')")}`);
   // a device that never chose a language (nothing stored) gets Ukrainian

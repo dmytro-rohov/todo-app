@@ -1,0 +1,168 @@
+// Mytko Kit: the code field (code-field.js, 0.28.0). The app includes it in its components layer, after the kit's
+// components: @layer components { @include kit.components; @include kit.code-field; } (kit.device gives it 16 px text
+// on iPhones and finger-sized buttons: code-field-device). An app without Sass links styles/dist/code-field.css
+// (npm run css) instead. Colours: the Mytko tokens (--code-* for the code, both themes in tokens.css; an app without
+// them gets its own --text, --accent-text, --warning, --success, … instead).
+//
+// The <textarea> lies over its highlighted copy (<pre>): both must put every character at the very same place, so their
+// font, size, line height, padding and wrapping are !important (an app's own textarea or pre rules, in a later layer or
+// unlayered, must never move one of them). Sizes come from custom properties: --code-font-size (16 px on iPhones),
+// --code-line-height, --code-rows (rows, from code-field.js), --code-digits (the line numbers' width).
+@mixin code-field {
+    .code-field {
+        --code-font-size: 0.875rem;
+        --code-line-height: 1.6;
+        --code-pad-y: 0.625rem;
+        --code-pad-x: 0.875rem;
+        --code-font: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace);
+        display: grid; gap: 0.5rem; min-width: 0;
+
+        &__head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; min-width: 0; }
+        &__label { color: var(--muted); font-size: 0.875rem; font-weight: 600; cursor: default; }
+        &__detected { color: var(--faint); font-size: 0.8125rem; }
+        &__detected:empty { display: none; }
+        &__hint { margin: 0; color: var(--faint); font-size: 0.8125rem; line-height: 1.4; }
+
+        // the language switch: the kit's segmented control, a size smaller
+        & &__langs {
+            display: inline-flex; flex-wrap: wrap; gap: 0.125rem; margin-left: auto; padding: 0.1875rem; border: 1px solid var(--border);
+            border-radius: 0.875rem; background: var(--surface);
+            button {
+                min-height: 1.875rem; padding: 0 0.625rem; border: 0; border-radius: 0.625rem; background: none; color: var(--muted);
+                font: inherit; font-size: 0.8125rem; font-weight: 600; cursor: pointer;
+                &:hover { background: var(--surface-3); color: var(--text); }
+                &[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text, var(--accent)); box-shadow: inset 0 0 0 1px #b7e34d66; }
+                &:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+            }
+        }
+
+        // the frame: line numbers and the editor, like a field
+        &__box {
+            display: grid; grid-template-columns: auto minmax(0, 1fr); min-width: 0; overflow: hidden;
+            border: 1px solid var(--border-strong); border-radius: 1rem; background: var(--surface-2);
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            &:focus-within { border-color: #79bf55; box-shadow: 0 0 0 0.1875rem #a6e45b26; }
+        }
+        &.is-invalid &__box { border-color: var(--danger); }
+        &.is-invalid &__box:focus-within { box-shadow: 0 0 0 0.1875rem var(--danger-soft); }
+        &.is-readonly &__box { background: var(--surface); }
+
+        // the line numbers: as tall as the editor (their list lies inside, scrolled with the textarea), as wide as the
+        // number of the last line (--code-digits)
+        &__gutter {
+            position: relative; box-sizing: content-box; width: calc(max(var(--code-digits, 1), 2) * 1ch + 1.375rem);
+            border-right: 1px solid var(--border); background: var(--surface); color: var(--faint);
+            font-family: var(--code-font) !important; font-size: var(--code-font-size) !important; line-height: var(--code-line-height) !important;
+            text-align: right; font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; cursor: pointer;
+        }
+        &__lines {
+            position: absolute; inset: 0; overflow: hidden; padding: var(--code-pad-y) 0 calc(var(--code-pad-y) + 3rem) !important;
+        }
+        &__num {
+            position: relative; display: block; padding: 0 0.625rem 0 0.75rem; white-space: pre;
+            &.is-error { color: var(--danger); }
+            &.is-warning { color: var(--warning); }
+            &.is-error::before, &.is-warning::before {
+                content: ""; position: absolute; top: 50%; left: 0.25rem; width: 0.3125rem; height: 0.3125rem; margin-top: -0.15625rem;
+                border-radius: 50%; background: currentColor;
+            }
+        }
+        &__box:focus-within &__num.is-current:not(.is-error, .is-warning) { color: var(--text); }
+
+        &__editor { position: relative; min-width: 0; isolation: isolate; }
+        // the same box of text twice: the copy behind, the textarea over it
+        & &__highlight, & &__input {
+            box-sizing: border-box !important; margin: 0 !important; border: 0 !important; border-radius: 0;
+            font-family: var(--code-font) !important; font-size: var(--code-font-size) !important; font-weight: 400 !important;
+            font-style: normal !important; font-variant-ligatures: none !important; font-feature-settings: normal !important;
+            line-height: var(--code-line-height) !important; letter-spacing: 0 !important; word-spacing: 0 !important; tab-size: 2 !important;
+            text-align: left !important; text-indent: 0 !important; text-transform: none !important; text-size-adjust: none;
+            -webkit-text-size-adjust: none; white-space: pre !important; overflow-wrap: normal !important; word-break: normal !important;
+        }
+        & &__highlight {
+            position: absolute !important; inset: 0; z-index: 0; overflow: hidden !important; pointer-events: none;
+            // room past the end, so it scrolls as far as the textarea (whose scroll bars it has not)
+            padding: var(--code-pad-y) calc(var(--code-pad-x) + 3rem) calc(var(--code-pad-y) + 3rem) var(--code-pad-x) !important;
+            background: transparent !important; color: var(--text); text-shadow: none;
+        }
+        & &__input {
+            position: relative; z-index: 1; display: block; width: 100%; max-width: none;
+            height: calc(var(--code-rows, 8) * var(--code-font-size) * var(--code-line-height) + 2 * var(--code-pad-y));
+            min-height: calc(3 * var(--code-font-size) * var(--code-line-height) + 2 * var(--code-pad-y));
+            padding: var(--code-pad-y) var(--code-pad-x) !important; overflow: auto; resize: vertical;
+            background: transparent !important; color: transparent !important; -webkit-text-fill-color: transparent !important;
+            caret-color: var(--text) !important; box-shadow: none !important; outline: none !important;
+            scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent;
+            &:focus { border: 0 !important; outline: none !important; box-shadow: none !important; }
+            &::placeholder { color: var(--faint); -webkit-text-fill-color: var(--faint); opacity: 1; }
+            &::selection { background: #b7e34d47; color: transparent; -webkit-text-fill-color: transparent; }
+        }
+        &.is-readonly &__input { resize: none; }
+
+        // the code's colours
+        &__highlight {
+            .tk-comment { color: var(--code-comment, var(--faint)); }
+            .tk-punct { color: var(--code-punct, var(--muted)); }
+            .tk-keyword, .tk-at, .tk-important, .tk-doctype { color: var(--code-keyword, var(--accent-text, var(--accent))); }
+            .tk-tag { color: var(--code-tag, var(--accent-text, var(--accent))); }
+            .tk-literal { color: var(--code-literal, var(--danger)); }
+            .tk-property, .tk-attr, .tk-key { color: var(--code-property, var(--text)); }
+            .tk-selector { color: var(--code-selector, var(--warning)); }
+            .tk-string, .tk-regex { color: var(--code-string, var(--success)); }
+            .tk-value { color: var(--code-value, var(--success)); }
+            .tk-number, .tk-color, .tk-entity { color: var(--code-number, var(--warning)); }
+            .tk-function { color: var(--code-function, var(--text)); }
+            // the place of a problem
+            .tk-error, .tk-warning {
+                text-decoration-line: underline; text-decoration-style: wavy; text-decoration-thickness: 1px; text-underline-offset: 0.2em;
+                text-decoration-skip-ink: none;
+            }
+            .tk-error { text-decoration-color: var(--danger); }
+            .tk-warning { text-decoration-color: var(--warning); }
+        }
+
+        // under the field: how it is, the counter, the problems
+        &__foot { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+        &__status {
+            display: flex; align-items: center; gap: 0.375rem; margin: 0; color: var(--faint); font-size: 0.8125rem; line-height: 1.4;
+            &[data-state="ok"] { color: var(--success); }
+            &[data-state="warning"] { color: var(--warning); }
+            &[data-state="error"] { color: var(--danger); font-weight: 600; }
+        }
+        &__count { margin-left: auto; color: var(--faint); font-size: 0.8125rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        &.is-near &__count { color: var(--warning); }
+        &__icon { flex: none; }
+        &__problems {
+            display: grid; gap: 0.25rem; max-height: 13rem; margin: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain; list-style: none;
+            &[hidden] { display: none; }
+        }
+        &__problem {
+            display: flex; align-items: flex-start; gap: 0.5rem; width: 100%; min-height: 2.25rem; padding: 0.4375rem 0.625rem;
+            border: 1px solid var(--border); border-left-width: 3px; border-radius: 0.75rem; background: var(--surface-2); color: var(--text);
+            font: inherit; font-size: 0.8125rem; line-height: 1.45; text-align: left; cursor: pointer;
+            &:hover { background: var(--surface-3); }
+            &:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+            &.is-error { border-left-color: var(--danger); .code-field__icon { color: var(--danger); } }
+            &.is-warning { border-left-color: var(--warning); .code-field__icon { color: var(--warning); } }
+            .code-field__icon { margin-top: 0.0625rem; }
+        }
+        &__where { flex: none; min-width: 3.25em; color: var(--muted); font-family: var(--code-font); font-variant-numeric: tabular-nums; }
+        &__message { min-width: 0; overflow-wrap: anywhere; }
+        &__sr {
+            position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+        }
+        @media (prefers-reduced-motion: reduce) { &__box { transition: none; } }
+    }
+}
+
+// 16 px code on iPhones (iOS zooms into smaller text on focus; the textarea and its copy change together) and buttons a
+// finger's size on touch screens.
+@mixin code-field-device {
+    @supports (-webkit-touch-callout: none) {
+        .code-field { --code-font-size: max(16px, 0.875rem); }
+    }
+    @media (pointer: coarse) {
+        .code-field .code-field__langs button { min-height: max(2.75rem, 44px); }
+        .code-field .code-field__problem { min-height: max(2.75rem, 44px); }
+    }
+}

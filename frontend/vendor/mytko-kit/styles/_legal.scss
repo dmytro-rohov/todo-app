@@ -1,0 +1,100 @@
+// Mytko Kit: the look of the legal texts (legal.js, 0.24.0): the privacy policy (.privacy, 0.22.0) and the terms of
+// service (.terms) are one look. kit.privacy and kit.terms (and their -page) are these mixins with their block's name.
+//   legal($block)       the text legal.js gives (.<block>), in the app's components layer
+//   legal-page($block)  its stand-alone page (body.<block>-page), in the base layer after the tokens
+// Colours from the Mytko tokens; on a page without them the text takes the page's own text colour.
+@mixin legal($block) {
+    .#{$block} {
+        max-width: 48rem;
+        font-size: 1rem;
+        line-height: 1.6;
+        overflow-wrap: break-word;
+        &__head { margin: 0 0 2rem; }
+        // Longhands: inherit as a var() fallback inside the font shorthand voids the whole declaration (an app without
+        // --font-display then got 16 px headings).
+        &__title { margin: 0 0 0.5rem; font-size: 2rem; font-weight: 700; line-height: 1.2; font-family: var(--font-display, inherit); letter-spacing: -0.01em; }
+        &__subtitle { margin: 0 0 0.75rem; font-size: 1.125rem; font-weight: 600; }
+        &__meta { margin: 0.25rem 0; color: var(--muted, currentColor); font-size: 0.9375rem; }
+        &__section { margin: 2.25rem 0 0; scroll-margin-top: 1rem; }
+        &__section &__section { margin-top: 1.75rem; }
+        &__heading { margin: 0 0 0.875rem; font-size: 1.375rem; font-weight: 650; line-height: 1.3; font-family: var(--font-display, inherit); }
+        &__subheading { margin: 0 0 0.625rem; font-size: 1.125rem; font-weight: 650; line-height: 1.35; font-family: var(--font-display, inherit); }
+        &__number { font-variant-numeric: tabular-nums; }
+        // a heading with a fixed anchor (#zwroty) lands like a section
+        &__heading, &__subheading { scroll-margin-top: 1rem; }
+        p, ul, ol, address { margin: 0 0 0.875rem; }
+        // The bullets also under an app reset that takes them off every li (Website Factory).
+        ul { padding-left: 1.375rem; list-style-type: disc; }
+        li ul { list-style-type: circle; }
+        // numbered points (the terms: § 9 goes on 3, 5, 9 across its parts): numbers, bullets under them as on top
+        ol { padding-left: 1.75rem; list-style-type: decimal; }
+        ol > li > ul { list-style-type: disc; }
+        li { margin: 0.375rem 0; list-style-type: inherit; }
+        li > ul, li > ol, li > p { margin: 0.375rem 0 0.5rem; }
+        strong { font-weight: 650; }
+        address { font-style: normal; }
+        a {
+            color: var(--accent-text, inherit);
+            text-decoration: underline;
+            text-decoration-thickness: 0.0625rem;
+            text-underline-offset: 0.18em;
+            &:hover { text-decoration-thickness: 0.125rem; }
+        }
+        code {
+            padding: 0.0625rem 0.3125rem;
+            border-radius: 0.5rem;
+            background: var(--surface-3, color-mix(in srgb, currentColor 10%, transparent));
+            font: 0.875em/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        }
+        &__table { margin: 0 0 1.25rem; overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9375rem; line-height: 1.5; }
+        th, td {
+            padding: 0.625rem 0.75rem 0.625rem 0;
+            border-bottom: 1px solid var(--border, color-mix(in srgb, currentColor 22%, transparent));
+            text-align: left;
+            vertical-align: top;
+        }
+        thead th { color: var(--muted, currentColor); font-size: 0.8125rem; font-weight: 650; }
+        tbody th { font-weight: 600; }
+        // a phone: each row one block, every cell under its column's name (data-label)
+        @media (max-width: 40rem) {
+            &__table {
+                table, tbody, tr, th, td { display: block; }
+                thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+                tr { padding: 0.75rem 0; border-bottom: 1px solid var(--border, color-mix(in srgb, currentColor 22%, transparent)); }
+                th, td { padding: 0.125rem 0; border: 0; }
+                tbody th { margin-bottom: 0.25rem; }
+                td::before { content: attr(data-label) ": "; color: var(--muted, currentColor); font-weight: 600; }
+            }
+        }
+    }
+}
+
+@mixin legal-page($block) {
+    .#{$block}-page {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 400 1rem/1.6 var(--font);
+        -webkit-text-size-adjust: 100%;
+        text-size-adjust: 100%;
+        :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+        ::selection { background: var(--accent-soft); }
+        &__main { box-sizing: border-box; max-width: 50rem; margin: 0 auto; padding: 2.5rem 1rem 4rem; }
+        &__langs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem 1.25rem;
+            margin: 0 0 2rem;
+            font-size: 0.875rem;
+            a { color: var(--muted); text-underline-offset: 0.18em; }
+            a[aria-current] { color: var(--text); font-weight: 650; text-decoration: none; }
+        }
+        // a page printed into a PDF (pdf: true; light tokens from <html data-theme="light">), and any page on paper
+        &--pdf &__main { max-width: none; padding: 0; }
+        @media print {
+            &__main { max-width: none; padding: 0; }
+            &__langs { display: none; }
+        }
+    }
+}

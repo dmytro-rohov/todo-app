@@ -1,0 +1,13 @@
+// The file field alone (file-field.js), for an app without Sass: compiled into dist/file-field.css by npm run css
+// (tools/build-css.mjs; a test checks it is up to date). It needs the Mytko tokens and the kit's .field-error
+// (_file-field.scss); the layers are declared in the Mytko order, so the sheet may be linked before or after the app's own.
+@use "index" as kit;
+@layer reset, base, components, views, auth, device;
+
+@layer components {
+    @include kit.file-field;
+}
+
+@layer device {
+    @include kit.file-field-device;
+}

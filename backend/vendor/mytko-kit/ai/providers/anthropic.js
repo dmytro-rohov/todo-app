@@ -45,16 +45,18 @@ module.exports = {
   defaultModel: "claude-opus-5-5",
   models: MODELS,
 
-  request(ai, { system, content, tool, images = [], maxTokens, effort }) {
+  request(ai, { system, content, tool, images = [], documents = [], maxTokens, effort }) {
     const strict = tool.schema && tool.schema.additionalProperties === false;
+    // documents and pictures first, then the text about them
+    const files = [
+      ...documents.map(document => ({ type: "document", source: { type: "base64", media_type: document.mediaType, data: document.data }, ...(document.name ? { title: document.name } : {}) })),
+      ...images.map(image => ({ type: "image", source: { type: "base64", media_type: image.mediaType, data: image.data } }))
+    ];
     const body = {
       model: ai.model,
       max_tokens: maxTokens,
       system: `${system}\n\nAnswer only by calling the tool "${tool.name}" exactly once.`,
-      // pictures first, then the text about them
-      messages: [{ role: "user", content: images.length
-        ? [...images.map(image => ({ type: "image", source: { type: "base64", media_type: image.mediaType, data: image.data } })), { type: "text", text: content }]
-        : content }],
+      messages: [{ role: "user", content: files.length ? [...files, { type: "text", text: content }] : content }],
       tools: [{ name: tool.name, description: tool.description, input_schema: strict ? strictSchema(tool.schema) : tool.schema, ...(strict ? { strict: true } : {}) }],
       tool_choice: { type: "auto" }
     };

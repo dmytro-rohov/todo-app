@@ -1,0 +1,12 @@
+/* The fonts of the calm look (look-calm.css): Geist for text, Fredoka with Polish letters for headings (both SIL Open
+ * Font License, the licences lie beside the files). A plain sheet of its own, linked or imported from where it is, so
+ * the addresses of the files stay right. Without it the look works with the system's fonts.
+ * "Fredoka PL" has Latin and Polish letters only: Ukrainian headings use Geist. */
+@font-face {
+    font-family: "Fredoka PL"; font-weight: 700; font-style: normal; font-display: swap;
+    src: url("../assets/fonts/Fredoka-PL-Bold.woff2") format("woff2");
+}
+@font-face {
+    font-family: "Geist"; font-weight: 100 900; font-style: normal; font-display: swap;
+    src: url("../assets/fonts/Geist-Variable.woff2") format("woff2");
+}

@@ -76,6 +76,10 @@ function fakeGoogle() {
   return { server, state };
 }
 
+// days around today, so the test does not grow old: a whole-day holiday that begins in six days
+const dayFromNow = days => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+const HOLIDAY = dayFromNow(6);
+
 describe("Google Calendars per space", { skip, concurrency: false }, () => {
   let owner;
   let appPool;
@@ -134,7 +138,7 @@ describe("Google Calendars per space", { skip, concurrency: false }, () => {
     google.state.events.push({ id: "g1", summary: "Spotkanie z leadem", status: "confirmed",
       start: { dateTime: new Date(Date.now() + 86400000).toISOString() }, end: { dateTime: new Date(Date.now() + 90000000).toISOString() },
       attendees: [{ email: "klient@firma.pl", displayName: "Klient", responseStatus: "accepted" }], hangoutLink: "https://meet.google.com/xyz" },
-      { id: "g2", summary: "Urlop", status: "confirmed", start: { date: "2026-12-24" }, end: { date: "2026-12-27" } });
+      { id: "g2", summary: "Urlop", status: "confirmed", start: { date: HOLIDAY }, end: { date: dayFromNow(9) } });
 
     // without this browser's session the callback refuses
     const anonymous = await ctx.request(`/auth/google/callback?code=good-code&state=${consent.searchParams.get("state")}`, { auth: null, redirect: "manual", headers: { cookie: pending } });
@@ -153,11 +157,11 @@ describe("Google Calendars per space", { skip, concurrency: false }, () => {
     const accounts = (await call("/api/calendar/accounts")).body.accounts;
     assert.deepEqual([accounts[0].spaceId, accounts[0].accountEmail, accounts[0].lastError], [work.id, "hello@mytko.dev", null]);
     const today = new Date().toISOString().slice(0, 10);
-    const events = (await call(`/api/calendar/events?from=${today}&to=2026-12-31`)).body;
+    const events = (await call(`/api/calendar/events?from=${today}&to=${dayFromNow(20)}`)).body;
     const meeting = events.find(e => e.title === "Spotkanie z leadem");
     assert.deepEqual([meeting.spaceId, meeting.meetUrl, meeting.attendees[0].email], [work.id, "https://meet.google.com/xyz", "klient@firma.pl"]);
     const holiday = events.find(e => e.title === "Urlop");
-    assert.deepEqual([holiday.allDay, new Date(holiday.startAt).toISOString()], [true, "2026-12-24T00:00:00.000Z"]);
+    assert.deepEqual([holiday.allDay, new Date(holiday.startAt).toISOString()], [true, `${HOLIDAY}T00:00:00.000Z`]);
   });
 
   test("a replayed or forged callback is refused", async () => {
@@ -192,7 +196,7 @@ describe("Google Calendars per space", { skip, concurrency: false }, () => {
     google.state.events = google.state.events.filter(e => e.id !== "g2");
     await syncAll(appPool, { google: require("../google").createGoogle({ clientId: "client-1", clientSecret: "secret-1", redirectUri: "x",
       authBase: base, tokenUrl: `${base}/token`, apiBase: `${base}/cal` }), key: parseKey(KEY) });
-    const titles = (await call("/api/calendar/events?from=2026-11-01&to=2026-12-31")).body.map(e => e.title);
+    const titles = (await call(`/api/calendar/events?from=${dayFromNow(-20)}&to=${dayFromNow(20)}`)).body.map(e => e.title);
     assert.equal(titles.includes("Urlop"), false);
     google.state.fail = 2;
     const account = (await call("/api/calendar/accounts")).body.accounts[0];

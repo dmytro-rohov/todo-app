@@ -26,7 +26,7 @@ try {
   await send("Runtime.enable");
   await send("Page.enable");
   // e2e checks the Polish texts: a fresh test profile starts in Polish (Ukrainian is the default on a new device)
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { sessionStorage.setItem('mytko.intro-seen', '1'); if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
   await send("Page.navigate", { url: BASE + "/#calendar" }); await sleep(3000);
   check("the month shows meetings of the connected calendar", await ev("[...document.querySelectorAll('.event--meeting')].some(e => e.textContent.includes('Spotkanie z leadem'))"));
   await click('[data-cal="mode"][data-mode="week"]'); await sleep(800);

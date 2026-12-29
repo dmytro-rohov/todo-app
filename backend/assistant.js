@@ -36,7 +36,9 @@ const LIMIT = 15;
 const LIST_LIMIT = 25;
 const CANDIDATES = 5;
 // what the owner may say for the private space, for "no one" / "no project" / "no deadline", and for themselves
-const PRIVATE_WORDS = /^(prywatn|private|приват|особист)/i;
+// the private space said by its kind, in one word ("prywatne", "prywatnej", "приватне"): always the owner's private space,
+// whatever others name a shared space or a project, so a private task is never published; a longer name is a name
+const PRIVATE_WORDS = /^(prywatn|private|приват|особист)\p{L}*$/iu;
 const NONE_WORDS = /^(none|nobody|no one|nikt|nikogo|brak|bez|нікого|ніхто|немає|без)(\s|$)/i;
 const ME_WORDS = /^(me|myself|ja|mnie|я|мене|мені)$/i;
 // the board's column names (frontend/js/app/logic.js STATUS_LABELS), for the owner's summaries
@@ -61,14 +63,21 @@ function refusal(error) {
 
 // A name the owner said among the rows' names: exact (any letter case), else the only one that starts with it, else
 // (three letters or more) the only one that contains it; otherwise the assistant hears the names there are.
-function byName(rows, said, what) {
+function named(rows, said) {
   const wanted = lower(said);
   const name = row => row.name.toLocaleLowerCase("pl");
-  const match = rows.find(row => name(row) === wanted)
-    || [rows.filter(row => name(row).startsWith(wanted)), [...wanted].length >= 3 ? rows.filter(row => name(row).includes(wanted)) : []]
-      .find(list => list.length === 1)?.[0];
-  if (!match) throw new kit.AssistantError(`Unknown ${what} "${said}". Known: ${rows.map(row => row.name).join(", ")}`);
-  return match;
+  const exact = rows.filter(row => name(row) === wanted);
+  if (exact.length) return exact;
+  return [rows.filter(row => name(row).startsWith(wanted)), [...wanted].length >= 3 ? rows.filter(row => name(row).includes(wanted)) : []]
+    .find(list => list.length === 1) || [];
+}
+
+// one: the names are the owner's to keep apart (spaces, projects): two of the same name are refused, never guessed.
+function byName(rows, said, what, { one = false } = {}) {
+  const found = named(rows, said);
+  if (!found.length) throw new kit.AssistantError(`Unknown ${what} "${said}". Known: ${rows.map(row => row.name).join(", ")}`);
+  if (one && found.length > 1) throw new kit.AssistantError(`There are ${found.length} ${what}s named "${found[0].name}". Ask the owner to rename one of them in Mytko Tasks`);
+  return found[0];
 }
 
 // The rows (with a title) the owner may mean by `said`: the one with that id, else, among the preferred rows first and
@@ -133,11 +142,25 @@ async function findTask(db, said, { prefer = row => row.status !== "done", archi
   }
 }
 
-async function findProject(db, said) {
+// A project by name; in `space` (a row of findSpace) when one is named with it, so two spaces may hold projects of the
+// same name. A project that is only elsewhere is refused with the space it belongs to.
+async function findProject(db, said, space = null) {
   const projects = (await db.query(
     `SELECT p.id, p.name, p.space_id AS "spaceId", s.name AS "spaceName" FROM projects p JOIN spaces s ON s.id = p.space_id
       WHERE p.archived_at IS NULL AND ${visibleProject("p", "$1::integer")} ORDER BY p.position, p.id`, [null])).rows;
-  return byName(projects, said, "project");
+  if (!space) {
+    const same = named(projects, said);
+    if (new Set(same.map(project => project.spaceId)).size > 1) {
+      throw new kit.AssistantError(`Which project "${same[0].name}"? There is one in: ${same.map(project => project.spaceName).join(", ")}. Ask the owner, then give the space too.`);
+    }
+    return byName(projects, said, "project", { one: true });
+  }
+  const exact = project => lower(project.name) === lower(said);
+  const there = projects.filter(project => project.spaceId === space.id);
+  // the exact name first: "Dach" that is only elsewhere is not "Dach garażu" that happens to be here
+  if (there.some(exact) || (named(there, said).length && !projects.some(exact))) return byName(there, said, "project", { one: true });
+  const elsewhere = byName(projects, said, "project");
+  throw new kit.AssistantError(`Project "${elsewhere.name}" belongs to the space "${elsewhere.spaceName}"`);
 }
 
 // A space by name; the private words name the owner's private space.
@@ -147,10 +170,8 @@ async function findSpace(db, said) {
     const { private: id } = await defaultSpaces(db);
     return spaces.find(space => space.id === id) || { id, name: "Prywatne" };
   }
-  return byName(spaces, said, "space");
+  return byName(spaces, said, "space", { one: true });
 }
-
-const projectInSpace = (project, said) => project.spaceName.toLocaleLowerCase("pl").startsWith(lower(said));
 
 // An assignee by name; "me" is the owner's own entry (made as the app makes it the first time assignees are read).
 async function findAssignee(db, said) {
@@ -163,23 +184,35 @@ async function findAssignee(db, said) {
   return byName(rows, said, "assignee");
 }
 
-// Where the owner's task goes: { spaceId, projectId, space, project, label }: the owner's private space unless a space
-// or a project is named (a project brings its own space; a space named with it must be that one).
-async function destination(db, input) {
-  const named = value => typeof value === "string" && value.trim() && !PRIVATE_WORDS.test(value.trim());
-  if (named(input.project)) {
-    const project = await findProject(db, input.project);
-    if (named(input.space) && !projectInSpace(project, input.space)) {
-      throw new kit.AssistantError(`Project "${project.name}" belongs to the space "${project.spaceName}"`);
+// The place the owner said, one rule for every tool: { space, project } (rows; project null: none) or null when neither is
+// said. A project brings its own space, and a space named with it must be that one. A private word is the private space,
+// also when it is given as the project; with another space it contradicts itself and is refused.
+async function saidPlace(db, input) {
+  const said = value => (typeof value === "string" ? value.trim() : "");
+  const project = said(input.project);
+  const space = said(input.space) ? await findSpace(db, input.space) : null;
+  if (project && PRIVATE_WORDS.test(project)) {
+    const own = await findSpace(db, project);
+    if (space && space.id !== own.id) {
+      throw new kit.AssistantError(`"${project}" is the owner's private space, not a project in "${space.name}". Ask the owner which one is meant`);
     }
-    return { spaceId: project.spaceId, projectId: project.id, space: project.spaceName, project: project.name, label: `${project.spaceName} › ${project.name}` };
+    return { space: own, project: null };
   }
-  if (named(input.space)) {
-    const space = await findSpace(db, input.space);
-    return { spaceId: space.id, projectId: null, space: space.name, project: null, label: space.name };
+  if (project) {
+    const found = await findProject(db, project, space);
+    return { space: { id: found.spaceId, name: found.spaceName }, project: found };
   }
+  return space && { space, project: null };
+}
+
+const placeLabel = ({ space, project }) => (project ? `${space.name} › ${project.name}` : space.name);
+
+// Where a new task goes: { spaceId, projectId, space, project, label }: the owner's private space unless another is said.
+async function destination(db, input) {
+  const place = await saidPlace(db, input);
   const { private: privateSpace } = await defaultSpaces(db);
-  return { spaceId: privateSpace ?? null, projectId: null, space: null, project: null, label: "" };
+  if (!place || (!place.project && place.space.id === privateSpace)) return { spaceId: privateSpace ?? null, projectId: null, space: null, project: null, label: "" };
+  return { spaceId: place.space.id, projectId: place.project?.id ?? null, space: place.space.name, project: place.project?.name ?? null, label: placeLabel(place) };
 }
 
 // The next task below this one in its column (where Cofnij puts it back), as the board's own Cofnij does.
@@ -301,8 +334,7 @@ function createTasksAssistant({ pool, config, now = () => new Date() }) {
       const to = input.date || input.to || null;
       if (from && to && from > to) throw new kit.AssistantError("from is after to");
       const status = input.status || "open";
-      const space = input.space ? await findSpace(pool, input.space) : null;
-      const project = input.project ? await findProject(pool, input.project) : null;
+      const { space = null, project = null } = await saidPlace(pool, input) || {};
       const inRange = when => Boolean(when) && (!from || when >= from) && (!to || when <= to);
       const words = input.query ? lower(input.query).split(/\s+/).filter(Boolean) : [];
       const rows = (await taskRows(pool)).filter(row =>
@@ -373,21 +405,14 @@ function createTasksAssistant({ pool, config, now = () => new Date() }) {
       const said = {};
       for (const key of ["title", "description", "priority"]) if (input[key] !== undefined) body[key] = input[key];
       if (input.dueDate !== undefined) body.dueDate = input.dueDate === "none" ? null : input.dueDate;
-      if (input.project !== undefined && NONE_WORDS.test(input.project.trim())) {
-        body.projectId = null;
-      } else if (input.project !== undefined) {
-        const project = await findProject(pool, input.project);
-        if (input.space !== undefined && !projectInSpace(project, input.space)) {
-          throw new kit.AssistantError(`Project "${project.name}" belongs to the space "${project.spaceName}"`);
-        }
-        body.projectId = project.id;
-        said.place = `${project.spaceName} › ${project.name}`;
+      const noProject = input.project !== undefined && NONE_WORDS.test(input.project.trim());
+      const place = await saidPlace(pool, noProject ? { space: input.space } : input);
+      if (place) {
+        body.spaceId = place.space.id; // with the project too: the app checks both together when it writes
+        if (place.project) body.projectId = place.project.id;
+        said.place = placeLabel(place);
       }
-      if (input.space !== undefined && body.projectId == null) {
-        const space = await findSpace(pool, input.space);
-        body.spaceId = space.id;
-        said.place = space.name;
-      }
+      if (noProject || (place && input.project?.trim() && !place.project)) body.projectId = null;
       if (input.assignee !== undefined) {
         const assignee = NONE_WORDS.test(input.assignee.trim()) ? null : await findAssignee(pool, input.assignee);
         body.assigneeId = assignee ? assignee.id : null;

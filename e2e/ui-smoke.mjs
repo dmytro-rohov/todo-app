@@ -32,14 +32,14 @@ try {
     if (m.method === "Log.entryAdded" && m.params.entry.level === "error") errors.push(m.params.entry.text); });
   await send("Runtime.enable"); await send("Log.enable"); await send("Page.enable");
   // e2e checks the Polish texts: a fresh test profile starts in Polish (Ukrainian is the default on a new device)
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { sessionStorage.setItem('mytko.intro-seen', '1'); if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
   await send("Page.navigate", { url: BASE + "/#board" }); await sleep(2500);
   const pwa = await evaluate("(async () => { const reg = await navigator.serviceWorker.ready; const m = await fetch('/manifest.webmanifest'); return { active: Boolean(reg.active), scope: reg.scope, type: m.headers.get('content-type'), name: (await m.json()).name }; })()");
   check("installable app: manifest served and the service worker active", pwa?.active && pwa.scope === BASE + "/" && /manifest\+json/.test(pwa.type) && pwa.name === "Mytko Tasks", JSON.stringify(pwa));
   // collapsible sidebar: a rail of icons, remembered after a reload
   await click('[data-action="sidebar-collapse"]'); await sleep(400);
-  // 4.75rem: 76 px at 100%, 57 px at the default 75%
-  const rail = await evaluate("[Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), Math.round(4.75 * parseFloat(getComputedStyle(document.documentElement).fontSize))]");
+  // 5.75rem: 92 px at 100%, 83 px at the default 90%
+  const rail = await evaluate("[Math.round(document.querySelector('.sidebar').getBoundingClientRect().width), Math.round(5.75 * parseFloat(getComputedStyle(document.documentElement).fontSize))]");
   check("the sidebar collapses to a rail", rail[0] === rail[1], JSON.stringify(rail));
   await send("Page.reload"); await sleep(2500);
   check("the collapsed sidebar is remembered", await evaluate("document.querySelector('#app').classList.contains('sidebar-collapsed')"));

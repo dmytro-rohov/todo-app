@@ -1,16 +1,15 @@
 // Modal dialogs (native <dialog>): new task, managing spaces / projects / labels / people, confirmations.
 import { api } from "../api/client.js";
-import { SCALES, confirmDialog as kitConfirmDialog, dialog, savedScale, saveScale, toast } from "../../vendor/mytko-kit/js/ui.js";
+import { confirmDialog as kitConfirmDialog, dialog, toast } from "../../vendor/mytko-kit/js/ui.js";
 import { escapeHtml } from "../../vendor/mytko-kit/js/core.js";
 import { icon } from "../../vendor/mytko-kit/js/icons.js";
-import { mountPushBlock, pushBlock } from "../../vendor/mytko-kit/js/push.js";
 import { isoDay, PRIORITY_LABELS, STATUS_LABELS, titleError, yearsAhead } from "./logic.js";
 import { isMember, lookup, paint, reload, render, store, upsertTask } from "./app.js";
 import { calendarState, loadCalendarAccounts, refreshEvents } from "./meetings.js";
 import { openClient } from "./clients.js";
 import { openDrawer } from "./drawer.js";
 import { avatarHtml as personAvatar } from "./avatar.js";
-import { LANG, LANGUAGES, LOCALE, setLang } from "../i18n.js";
+import { LOCALE } from "../i18n.js";
 import { openJoin, openSpacePeople } from "./sharing.js";
 
 const PALETTE = ["#b7e34d", "#84cc16", "#22c55e", "#14b8a6", "#38bdf8", "#818cf8", "#f2c463", "#fb923c", "#f87171", "#e879f9"];
@@ -19,32 +18,6 @@ const PALETTE = ["#b7e34d", "#84cc16", "#22c55e", "#14b8a6", "#38bdf8", "#818cf8
 // closes it, and the backdrop closes it only when the press started there too (selecting text in a field and letting
 // go outside never throws typed data away).
 export { dialog };
-
-// "Rozmiar interfejsu": the whole interface scales (every size is in rem); kept on this device only.
-export function openScaleDialog() {
-  const labels = { auto: "Automatycznie (komputer 75%, telefon 70%)", "0.7": "70%", "0.8": "80%", "0.9": "90%", "1": "100%" };
-  const current = savedScale();
-  const element = dialog("dialog--confirm dialog--scale", `<form class="dialog__body" novalidate>
-    <header class="dialog__head"><h2>Rozmiar interfejsu</h2><button type="button" class="icon-btn" data-close aria-label="Zamknij">${icon("x")}</button></header>
-    <p class="muted">Ustawienie tego urządzenia. Zmianę widać od razu.</p>
-    <div class="scale-options">${SCALES.map(value => `<label class="check"><input type="radio" name="scale" value="${value}"${value === current ? " checked" : ""}>${labels[value]}</label>`).join("")}</div>
-    <div class="dialog__actions"><button type="button" class="btn btn--primary" data-close>Gotowe</button></div>
-  </form>`);
-  element.addEventListener("click", event => { if (event.target.closest("[data-close]")) element.close(); });
-  element.addEventListener("change", event => { if (event.target.name === "scale") saveScale(event.target.value); });
-}
-
-// "Język": Polish or Ukrainian interface, on this device; the page reloads in the chosen language.
-export function openLanguageDialog() {
-  const element = dialog("dialog--confirm dialog--scale", `<form class="dialog__body" novalidate>
-    <header class="dialog__head"><h2>Język interfejsu</h2><button type="button" class="icon-btn" data-close aria-label="Zamknij">${icon("x")}</button></header>
-    <p class="muted">Ustawienie tego urządzenia.</p>
-    <div class="scale-options">${Object.entries(LANGUAGES).map(([value, label]) => `<label class="check" translate="no" lang="${value}"><input type="radio" name="lang" value="${value}"${value === LANG ? " checked" : ""}>${label}<span class="scale-options__code">${value === "uk" ? "УКР" : "PL"}</span></label>`).join("")}</div>
-    <div class="dialog__actions"><button type="button" class="btn btn--primary" data-close>Gotowe</button></div>
-  </form>`);
-  element.addEventListener("click", event => { if (event.target.closest("[data-close]")) element.close(); });
-  element.addEventListener("change", event => { if (event.target.name === "lang" && event.target.value !== LANG) setLang(event.target.value); });
-}
 
 // The kit's confirmation (the question names the dialog; Cancel has the focus, so Enter never confirms by accident).
 export function confirmDialog(message, confirmLabel = "OK") {
@@ -395,14 +368,4 @@ export function openManage(kind = "projects") {
   element.querySelector("[data-add] [name=name]").focus();
   // The calendar rows need the connected accounts; refresh them (also right after returning from Google).
   if (active === "spaces" && !isMember()) loadCalendarAccounts().then(() => { if (element.open) draw(); });
-}
-
-// Notifications on this device (Mytko Kit push.js: the block, the iPhone install hint, categories, a test).
-export function openNotificationsDialog() {
-  const element = dialog("dialog--confirm dialog--push", `<div class="dialog__body">
-    <header class="dialog__head"><h2>Powiadomienia</h2><button type="button" class="icon-btn" data-close aria-label="Zamknij">${icon("x")}</button></header>
-    ${pushBlock()}
-  </div>`);
-  element.addEventListener("click", event => { if (event.target.closest("[data-close]")) element.close(); });
-  mountPushBlock(element.querySelector("[data-push-block]"));
 }

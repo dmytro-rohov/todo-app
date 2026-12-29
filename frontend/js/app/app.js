@@ -17,14 +17,14 @@ import { renderArchive, bindArchive, loadArchive } from "./archive.js";
 import { afterGoalsRender, bindGoals, renderGoals } from "./goals.js";
 import { openAiSettings } from "./ai-settings.js";
 import { openDrawer, closeDrawer, refreshDrawer } from "./drawer.js";
-import { openNewTask, openManage, confirmDialog, openLanguageDialog, openNotificationsDialog, openScaleDialog } from "./dialogs.js";
+import { openNewTask, openManage, confirmDialog } from "./dialogs.js";
+import { afterSettingsRender, bindSettings, refreshSettings, renderSettings } from "./settings.js";
 import { toast } from "../../vendor/mytko-kit/js/ui.js";
-import { appLinks, openMore, tabBar } from "../../vendor/mytko-kit/js/shell.js";
+import { appLinks, brandMark, openMore, tabBar, themeButton } from "../../vendor/mytko-kit/js/shell.js";
 import { listenForPushOpen } from "../../vendor/mytko-kit/js/push.js";
-import { LANG } from "../i18n.js";
 
 const PREFS = "mytko-tasks-prefs";
-const VIEWS = { board: ["board", "Tablica"], list: ["list", "Lista"], calendar: ["calendar", "Kalendarz"], goals: ["goals", "Cele / Marzenia"], archive: ["archive", "Archiwum"], mail: ["mail", "Poczta"] };
+const VIEWS = { board: ["board", "Tablica"], list: ["list", "Lista"], calendar: ["calendar", "Kalendarz"], goals: ["goals", "Cele / Marzenia"], archive: ["archive", "Archiwum"], mail: ["mail", "Poczta"], settings: ["settings", "Ustawienia"] };
 
 export const store = {
   session: null,
@@ -49,7 +49,7 @@ export const store = {
 let root;
 let pendingLink = null;
 
-// Links: #board, #list, #calendar, #mail choose the view; #task-<id>, #mail-<id>, #new and #manage-<kind> open after loading.
+// Links: #board, #list, #calendar, #mail, #settings… choose the view; #task-<id>, #mail-<id>, #new and #manage-<kind> open after loading.
 function readLink() {
   const hash = window.location.hash.slice(1);
   if (VIEWS[hash]) store.view = hash;
@@ -90,7 +90,7 @@ function loadPrefs() {
 export function savePrefs() {
   try {
     const { spaceId, projectId, showDone } = store.filters;
-    localStorage.setItem(PREFS, JSON.stringify({ view: store.view, showDone, spaceId, projectId, listSort: store.listSort,
+    localStorage.setItem(PREFS, JSON.stringify({ view: store.view === "settings" ? "board" : store.view, showDone, spaceId, projectId, listSort: store.listSort,
       sidebarCollapsed: store.sidebarCollapsed, calendarMode: store.calendarMode, columnSort: store.columnSort }));
   } catch { /* ignore */ }
 }
@@ -133,18 +133,11 @@ export function paint(element) {
 // A member account (not the owner, the only administrator): the task app without clients, meetings and accounts.
 export const isMember = () => store.session?.user?.role === "member";
 // The signed-in account as a person (avatar.js): id null is the owner.
-const me = () => ({ id: store.session?.user?.id ?? null, name: store.session?.user?.name || store.session?.login || "", avatarAt: store.session?.user?.avatarAt ?? null });
+export const me = () => ({ id: store.session?.user?.id ?? null, name: store.session?.user?.name || store.session?.login || "", avatarAt: store.session?.user?.avatarAt ?? null });
 
 // Tasks can go to the Mytko Workflow ToDo: the owner, with the connection set up on the server and not turned off in
-// Porządek → AI i Workflow (store.settings, GET /api/settings).
+// Ustawienia → AI i Workflow (store.settings, GET /api/settings).
 export const workflowReady = () => !isMember() && Boolean(store.settings?.workflow.configured && store.settings.workflow.enabled);
-
-// green: Workflow asked recently; grey: no contact or turned off
-function settingsDot() {
-  const w = store.settings?.workflow;
-  if (!w?.configured) return "";
-  return `<i class="nav-dot nav-dot--${w.enabled && w.active ? "ok" : "off"}" title="${w.enabled && w.active ? "Mytko Workflow: aktywne" : "Mytko Workflow: brak kontaktu"}"></i>`;
-}
 
 export async function loadSettings() {
   if (isMember()) return;
@@ -203,104 +196,92 @@ export function setFilter(changes) {
   render();
 }
 
+// Praca and Prywatne: the interface's own words, translated; the names of other spaces are the person's.
+const builtInSpace = space => space.key === "work" || String(space.key).startsWith("private");
+
 function scopeTitle() {
   const project = lookup.project(store.filters.projectId);
   const space = lookup.space(store.filters.spaceId) || (project && lookup.space(project.spaceId));
   return { project, space };
 }
 
+// The mark of Mytko and the app's name, as in the other Mytko apps (the kit's sidebar and phone bar).
+const brandHtml = () => `<span class="brand">${brandMark()}<strong>Tasks</strong></span>`;
+
 function sidebarHtml() {
   const { filters } = store;
+  const settings = store.view === "settings"; // no space or project is "here" while the settings are open
   const openCount = id => store.tasks.filter(t => isOpen(t) && (t.spaceId ?? lookup.privateSpace()?.id) === id).length;
   const projectCount = id => store.tasks.filter(t => isOpen(t) && t.projectId === id).length;
   const activeProjects = store.projects.filter(p => !p.archivedAt && (!filters.spaceId || p.spaceId === filters.spaceId));
   const user = store.session?.user?.name || store.session?.login || "";
   return `
     <div class="sidebar__brand">
-      <img src="./icons/icon-192.png" alt="" width="44" height="44">
-      <span><strong>Mytko</strong><small>Tasks</small></span>
+      ${brandHtml()}${themeButton()}
       <button type="button" class="icon-btn sidebar__close" data-action="sidebar-close" aria-label="Zamknij menu">${icon("x")}</button>
       <button type="button" class="icon-btn sidebar__collapse" data-action="sidebar-collapse" aria-pressed="${store.sidebarCollapsed}"
         aria-label="${store.sidebarCollapsed ? "Rozwiń panel boczny" : "Zwiń panel boczny"}" title="${store.sidebarCollapsed ? "Rozwiń panel" : "Zwiń panel"}">${icon("sidebar")}</button>
     </div>
-    <nav class="sidebar__nav" aria-label="Przestrzenie i projekty">
-      <button type="button" class="nav-item${!filters.spaceId && !filters.projectId ? " is-active" : ""}" data-action="scope" data-space="" data-project="" title="Wszystkie zadania">
+    <div class="sidebar__panel"><nav class="sidebar__nav" aria-label="Przestrzenie i projekty">
+      <button type="button" class="nav-item${!settings && !filters.spaceId && !filters.projectId && !filters.clientId ? " is-active" : ""}" data-action="scope" data-space="" data-project="" title="Wszystkie zadania">
         ${icon("checkSquare")}<span>Wszystkie zadania</span><em>${store.tasks.filter(isOpen).length}</em>
       </button>
       <p class="nav-heading"><span>Przestrzenie</span><button type="button" class="icon-btn icon-btn--sm" data-action="manage" data-tab="spaces" aria-label="Zarządzaj przestrzeniami">${icon("plus", 16)}</button></p>
       ${store.spaces.map(space => `
-        <button type="button" class="nav-item nav-item--space${filters.spaceId === space.id && !filters.projectId ? " is-active" : ""}" data-action="scope" data-space="${space.id}" data-project="" title="${escapeHtml(space.name)}">
-          <i class="dot" data-c="${escapeHtml(space.color)}"></i><span${space.key === "work" || String(space.key).startsWith("private") ? "" : ' translate="no"'}>${escapeHtml(space.name)}</span>${space.shared ? `<i class="shared-mark" title="Wspólna przestrzeń">${icon("users", 14)}</i>` : ""}<em>${openCount(space.id)}</em>
+        <button type="button" class="nav-item nav-item--space${!settings && filters.spaceId === space.id && !filters.projectId ? " is-active" : ""}" data-action="scope" data-space="${space.id}" data-project="" title="${escapeHtml(space.name)}">
+          <i class="dot" data-c="${escapeHtml(space.color)}"></i><span${builtInSpace(space) ? "" : ' translate="no"'}>${escapeHtml(space.name)}</span>${space.shared ? `<i class="shared-mark" title="Wspólna przestrzeń">${icon("users", 14)}</i>` : ""}<em>${openCount(space.id)}</em>
         </button>`).join("")}
       <p class="nav-heading"><span>Projekty</span><button type="button" class="icon-btn icon-btn--sm" data-action="manage" data-tab="projects" aria-label="Zarządzaj projektami">${icon("plus", 16)}</button></p>
       ${activeProjects.length ? activeProjects.map(project => `
-        <button type="button" class="nav-item nav-item--sub${filters.projectId === project.id ? " is-active" : ""}" data-action="scope" data-space="${project.spaceId}" data-project="${project.id}" title="${escapeHtml(project.name)}">
+        <button type="button" class="nav-item nav-item--sub${!settings && filters.projectId === project.id ? " is-active" : ""}" data-action="scope" data-space="${project.spaceId}" data-project="${project.id}" title="${escapeHtml(project.name)}">
           <span class="folder" data-c="${escapeHtml(project.color)}">${icon("folder", 16)}</span><span>${escapeHtml(project.name)}</span><em>${projectCount(project.id)}</em>
         </button>`).join("") : '<p class="nav-empty">Brak projektów w tej przestrzeni.</p>'}
       ${isMember() ? "" : `<p class="nav-heading"><span>Klienci</span><button type="button" class="icon-btn icon-btn--sm" data-action="manage" data-tab="clients" aria-label="Zarządzaj klientami">${icon("plus", 16)}</button></p>
       ${store.clients.filter(c => c.status !== "archived").map(client => `
-        <button type="button" class="nav-item nav-item--sub${filters.clientId === client.id ? " is-active" : ""}" data-action="client-scope" data-client="${client.id}" title="${escapeHtml(client.name)}">
+        <button type="button" class="nav-item nav-item--sub${!settings && filters.clientId === client.id ? " is-active" : ""}" data-action="client-scope" data-client="${client.id}" title="${escapeHtml(client.name)}">
           <span class="folder" data-c="${escapeHtml(client.color)}">${icon("user", 16)}</span><span>${escapeHtml(client.name)}</span>${client.status === "lead" ? '<i class="lead-badge">lead</i>' : `<em>${client.openTasks}</em>`}
         </button>`).join("") || '<p class="nav-empty">Brak klientów.</p>'}`}
       <p class="nav-heading"><span>Porządek</span></p>
       <button type="button" class="nav-item nav-item--sub" data-action="manage" data-tab="categories" title="Etykiety">${icon("tag", 18)}<span>Etykiety</span><em>${store.labels.length}</em></button>
       <button type="button" class="nav-item nav-item--sub" data-action="manage" data-tab="assignees" title="Wykonawcy">${icon("users", 18)}<span>Wykonawcy</span><em>${store.assignees.length}</em></button>
-      ${isMember() ? "" : `<button type="button" class="nav-item nav-item--sub" data-action="accounts" title="Konta">${icon("lock", 18)}<span>Konta</span></button>
-      <button type="button" class="nav-item nav-item--sub" data-action="ai-settings" title="AI i Workflow">${icon("sparkles", 18)}<span>AI i Workflow</span>${settingsDot()}</button>`}
-      <button type="button" class="nav-item nav-item--sub" data-action="notifications" title="Powiadomienia">${icon("bell", 18)}<span>Powiadomienia</span></button>
-      <button type="button" class="nav-item nav-item--sub" data-action="ui-scale" title="Rozmiar interfejsu">${icon("sliders", 18)}<span>Rozmiar interfejsu</span></button>
-      <button type="button" class="nav-item nav-item--sub" data-action="language" title="Język">${icon("globe", 18)}<span>Język</span><em translate="no">${LANG === "uk" ? "УКР" : "PL"}</em></button>
     </nav>
     ${isMember() ? "" : appLinks({ current: "tasks" })}
     <div class="sidebar__foot">
+      <button type="button" class="nav-item${store.view === "settings" ? " is-active" : ""}" data-action="settings" title="Ustawienia"${store.view === "settings" ? ' aria-current="page"' : ""}>${icon("settings")}<span>Ustawienia</span></button>
       <div class="profile">
-        <button type="button" class="avatar-edit" data-action="avatar" aria-label="Zdjęcie profilowe" title="Zdjęcie profilowe">${avatarHtml(me(), "avatar--lime")}<span class="avatar-edit__badge" aria-hidden="true">${icon("camera", 12)}</span></button>
+        ${avatarHtml(me(), "avatar--lime")}
         <span class="profile__text"><strong>${escapeHtml(user)}</strong><small>${isMember() ? escapeHtml(store.session.login) : store.session?.method === "mytko" ? "Administrator · konto Mytko" : "Administrator"}</small></span>
-        ${isMember() ? `<button type="button" class="icon-btn" data-action="password" aria-label="Zmień hasło" title="Zmień hasło">${icon("lock")}</button>` : ""}
         <button type="button" class="icon-btn" data-action="logout" aria-label="Wyloguj" title="Wyloguj">${icon("logout")}</button>
       </div>
-    </div>`;
+    </div></div>`;
 }
 
+const headTitle = (title, lead, { eyebrow = "", action = "" } = {}) => `<div class="page-head__title"><div>
+      ${eyebrow}<h1>${escapeHtml(title)}</h1><p>${escapeHtml(lead)}</p></div>${action}</div>`;
+
 function headHtml() {
-  if (store.view === "goals") {
-    return `<div class="page-head__title"><span class="page-head__icon">${icon("star", 30)}</span>
-      <div><h1>Cele / Marzenia</h1><p>Na miesiąc albo na cały rok: co chcesz osiągnąć i o czym marzysz</p></div></div>`;
-  }
-  if (store.view === "mail") {
-    return `<div class="page-head__title"><span class="page-head__icon">${icon("mail", 30)}</span>
-      <div><h1>Poczta</h1><p>${escapeHtml(mailAddress() || "Skrzynka studia")} · wiadomości, zadania i leady z e-maili</p></div></div>`;
-  }
+  if (store.view === "settings") return headTitle("Ustawienia", "Konto, powiadomienia, wygląd i język");
+  if (store.view === "goals") return headTitle("Cele / Marzenia", "Na miesiąc albo na cały rok: co chcesz osiągnąć i o czym marzysz");
+  if (store.view === "mail") return headTitle("Poczta", `${mailAddress() || "Skrzynka studia"} · wiadomości, zadania i leady z e-maili`);
   const { project, space } = scopeTitle();
   const client = lookup.client(store.filters.clientId);
   const count = counters(store.tasks, store.filters, context());
-  const title = client ? client.name : project ? project.name : space ? space.name : "Tasks";
+  const title = client ? client.name : project ? project.name : space ? space.name : "Wszystkie zadania";
   const subtitle = client ? `${{ lead: "Lead", client: "Klient", archived: "Archiwum" }[client.status]}${client.company ? ` · ${client.company}` : ""}${client.email ? ` · ${client.email}` : ""}` : project ? `Zadania, prace i działania w projekcie ${project.name}`
-    : space ? `Zadania w przestrzeni ${space.name}` : "Wszystkie zadania, prace i działania";
-  const tile = (key, iconName, value, label, tone = "") => `
-    <button type="button" class="tile${tone ? ` tile--${tone}` : ""}${store.filters.quick === key ? " is-active" : ""}" data-action="quick" data-quick="${key}" aria-pressed="${store.filters.quick === key}">
-      <span class="tile__icon">${icon(iconName, 22)}</span><span><strong>${value}</strong><small>${label}</small></span>
-    </button>`;
-  return `
-    <div class="page-head__title">
-      <span class="page-head__icon">${icon("checkSquare", 30)}</span>
-      <div><h1>${escapeHtml(title)}</h1><p>${escapeHtml(subtitle)}</p></div>
-      ${client ? `<button type="button" class="btn btn--ghost btn--sm" data-action="client-card" data-client="${client.id}">${icon("user", 16)}Karta klienta</button>` : ""}
-    </div>
-    <div class="tiles" role="group" aria-label="Szybkie filtry terminów">
-      ${tile("all", "calendar", count.all, "Otwarte")}
-      ${tile("today", "sun", count.today, "Na dziś")}
-      ${tile("overdue", "warning", count.overdue, "Po terminie", count.overdue ? "warn" : "")}
-      ${tile("week", "calendarRange", count.week, "W ciągu 7 dni")}
+    : space ? `Zadania w przestrzeni ${space.name}` : "Praca, sprawy prywatne i projekty w jednym miejscu";
+  // a project is in a space: its name above, a press opens the whole space
+  const eyebrow = project && space && !client ? `<button type="button" class="page-head__eyebrow" data-action="scope" data-space="${space.id}" data-project=""${builtInSpace(space) ? "" : ' translate="no"'}>${escapeHtml(space.name)}</button>` : "";
+  const quick = (key, value, label, tone = "") => {
+    const on = key === "all" ? !store.filters.quick : store.filters.quick === key;
+    return `<button type="button" class="quick${tone ? ` quick--${tone}` : ""}${on ? " is-active" : ""}" data-action="quick" data-quick="${key}" aria-pressed="${on}"><span>${label}</span><strong>${value}</strong></button>`;
+  };
+  return `${headTitle(title, subtitle, { eyebrow, action: client ? `<button type="button" class="btn btn--ghost btn--sm" data-action="client-card" data-client="${client.id}">${icon("user", 16)}Karta klienta</button>` : "" })}
+    <div class="quicks" role="group" aria-label="Szybkie filtry terminów">
+      ${quick("all", count.all, "Otwarte")}
+      ${quick("today", count.today, "Na dziś")}
+      ${quick("overdue", count.overdue, "Po terminie", count.overdue ? "warn" : "")}
+      ${quick("week", count.week, "W ciągu 7 dni")}
     </div>`;
-}
-
-function crumbsHtml() {
-  const { project, space } = scopeTitle();
-  const parts = [space && `<button type="button" class="crumb" data-action="scope" data-space="${space.id}" data-project="" title="${escapeHtml(space.name)}">${escapeHtml(space.name)}</button>`,
-    project && `<span class="crumb">${escapeHtml(project.name)}</span>`].filter(Boolean);
-  return `<button type="button" class="crumb crumb--home" data-action="scope" data-space="" data-project="" aria-label="Wszystkie zadania">${icon("home", 18)}</button>
-    ${parts.map(p => `<span class="crumb-sep">/</span>${p}`).join("")}<span class="crumb-sep">/</span><strong>Tasks</strong>`;
 }
 
 // Any filter narrowing the tasks (the space chosen in the sidebar and "Pokaż zakończone" are not filters here).
@@ -350,12 +331,12 @@ function notificationsHtml() {
 export function render() {
   if (!root) return;
   root.querySelector(".sidebar").innerHTML = sidebarHtml();
-  root.querySelector(".crumbs").innerHTML = crumbsHtml();
   root.querySelector(".page-head").innerHTML = headHtml();
   root.classList.toggle("sidebar-collapsed", store.sidebarCollapsed);
   root.classList.toggle("filters-open", store.filtersOpen);
   root.classList.toggle("view-mail", store.view === "mail");
   root.classList.toggle("view-goals", store.view === "goals");
+  root.classList.toggle("view-settings", store.view === "settings");
   const f = store.filters;
   const active = [f.status, f.projectId, f.clientId, f.labelId, f.assigneeId, f.quick, !f.showDone].filter(Boolean).length;
   const badge = root.querySelector(".filters-toggle .count");
@@ -382,6 +363,17 @@ export function render() {
     tab.setAttribute("aria-selected", String(tab.dataset.view === store.view));
   }
   const view = root.querySelector(".view");
+  // the settings are drawn once: their switches and the notifications' block keep their state while the tasks reload
+  if (store.view === "settings") {
+    if (view.dataset.view === "settings") refreshSettings(view);
+    else {
+      view.dataset.view = "settings";
+      view.innerHTML = renderSettings();
+      afterSettingsRender(view);
+    }
+    renderTimerDock();
+    return paint(root);
+  }
   // Re-rendering must not throw the reader back to the start of the board or the top of a long column.
   const keep = view.dataset.view === store.view ? {
     left: view.querySelector(".board")?.scrollLeft || 0,
@@ -406,16 +398,29 @@ function shellHtml() {
   return `
   <aside class="sidebar" id="sidebar"></aside>
   <div class="sidebar-backdrop" data-action="sidebar-close"></div>
-  <div class="main">
+  <main class="main" id="main" tabindex="-1">
     <header class="topbar">
-      <button type="button" class="icon-btn topbar__menu" data-action="sidebar-open" aria-label="Otwórz menu" aria-controls="sidebar">${icon("menu")}</button>
-      <nav class="crumbs" aria-label="Okruszki"></nav>
+      ${brandHtml()}
+      <button type="button" class="icon-btn icon-btn--box topbar__menu" data-action="sidebar-open" aria-label="Przestrzenie i projekty" title="Przestrzenie i projekty" aria-controls="sidebar">${icon("layers")}</button>
       <button type="button" class="icon-btn icon-btn--box topbar__search" data-action="search-toggle" aria-label="Szukaj" aria-expanded="false">${icon("search")}</button>
       <label class="search">${icon("search", 20)}<span class="visually-hidden">Szukaj</span>
         <input type="search" id="search" placeholder="Szukaj zadań, osób lub etykiet…" autocomplete="off"><kbd>Ctrl K</kbd></label>
       <div class="bell-wrap">
         <button type="button" class="icon-btn icon-btn--box bell" data-action="bell" aria-label="Powiadomienia" aria-expanded="false">${icon("bell")}</button>
         <div class="popover" hidden></div>
+      </div>
+      ${themeButton()}
+      <div class="split-btn">
+        <button type="button" class="btn btn--primary" data-action="new-task">${icon("plus")}<span>Nowe zadanie</span></button>
+        <button type="button" class="btn btn--primary btn--caret" data-action="new-menu" aria-label="Więcej: nowy projekt, etykieta, przestrzeń" aria-expanded="false">${icon("chevronDown")}</button>
+        <div class="menu" hidden>
+          <button type="button" data-action="new-task">${icon("checkSquare", 18)}Nowe zadanie</button>
+          <button type="button" data-action="new-meeting" hidden>${icon("calendar", 18)}Nowe spotkanie</button>
+          <button type="button" data-action="manage" data-tab="projects">${icon("folder", 18)}Nowy projekt</button>
+          <button type="button" data-action="manage" data-tab="spaces">${icon("layers", 18)}Nowa przestrzeń</button>
+          <button type="button" data-action="manage" data-tab="categories" title="Etykiety">${icon("tag", 18)}Nowa etykieta</button>
+          <button type="button" data-action="manage" data-tab="assignees">${icon("user", 18)}Nowy wykonawca</button>
+        </div>
       </div>
     </header>
     <section class="page-head"></section>
@@ -429,22 +434,10 @@ function shellHtml() {
         <button type="button" role="tab" class="tab" data-view="mail" hidden>${icon("mail")}<span>Poczta</span><em class="count" hidden></em></button>
       </div>
       <button type="button" class="btn btn--ghost filters-toggle" data-action="filters-toggle" aria-expanded="false" aria-controls="filters">${icon("sliders", 18)}<span>Filtry</span><em class="count" hidden></em></button>
-      <div class="split-btn">
-        <button type="button" class="btn btn--primary" data-action="new-task">${icon("plus")}<span>Nowe zadanie</span></button>
-        <button type="button" class="btn btn--primary btn--caret" data-action="new-menu" aria-label="Więcej: nowy projekt, etykieta, przestrzeń" aria-expanded="false">${icon("chevronDown")}</button>
-        <div class="menu" hidden>
-          <button type="button" data-action="new-task">${icon("checkSquare", 18)}Nowe zadanie</button>
-          <button type="button" data-action="new-meeting" hidden>${icon("calendar", 18)}Nowe spotkanie</button>
-          <button type="button" data-action="manage" data-tab="projects">${icon("folder", 18)}Nowy projekt</button>
-          <button type="button" data-action="manage" data-tab="spaces">${icon("layers", 18)}Nowa przestrzeń</button>
-          <button type="button" data-action="manage" data-tab="categories" title="Etykiety">${icon("tag", 18)}Nowa etykieta</button>
-          <button type="button" data-action="manage" data-tab="assignees">${icon("user", 18)}Nowy wykonawca</button>
-        </div>
-      </div>
     </div>
     <div class="filters" id="filters" role="group" aria-label="Filtry"></div>
     <section class="view" aria-live="polite"></section>
-  </div>
+  </main>
   <div class="phone-nav"></div>
   <aside class="timer-dock" aria-live="polite" hidden></aside>`;
 }
@@ -460,20 +453,17 @@ function moreEntries() {
     ["archive", { icon: "archive", label: "nav.archive" }],
     ...(owner ? [["mail", { icon: "mail", label: "nav.mail" }]] : []),
     ["scope", { icon: "layers", label: "nav.scope" }],
-    ...(owner ? [["accounts", { icon: "lock", label: "nav.accounts" }], ["ai-settings", { icon: "sparkles", label: "nav.ai" }]] : []),
-    ["notifications", { icon: "bell", label: "nav.notifications" }],
-    ["ui-scale", { icon: "sliders", label: "nav.scale" }],
-    ["language", { icon: "globe", label: "nav.language" }]
+    ["settings", { icon: "settings", label: "nav.settings" }]
   ];
 }
-const VIEW_NAMES = ["board", "list", "calendar", "goals", "archive", "mail"];
+const VIEW_NAMES = Object.keys(VIEWS);
 
 function phoneNavHtml() {
   return tabBar({ items: TAB_BAR, active: store.view, iconSize: 22, add: { label: t("nav.add"), after: 2 },
     more: { active: !TAB_BAR.some(([name]) => name === store.view) } });
 }
 
-// The sidebar's own buttons do the rest (accounts, AI and Workflow, interface size, language, logout).
+// The sidebar's own button does the rest (logout).
 function sidebarAction(action) {
   root.querySelector(`.sidebar [data-action="${action}"]`)?.click();
 }
@@ -524,6 +514,7 @@ async function handleAction(target, event) {
   const action = target.dataset.action;
   if (action === "scope") {
     toggleSidebar(false);
+    leaveSettings();
     setFilter({ spaceId: Number(target.dataset.space) || null, projectId: Number(target.dataset.project) || null, clientId: null });
   } else if (action === "quick") {
     setFilter({ quick: store.filters.quick === target.dataset.quick || target.dataset.quick === "all" ? null : target.dataset.quick });
@@ -547,15 +538,13 @@ async function handleAction(target, event) {
     openManage(target.dataset.tab);
   } else if (action === "client-scope") {
     toggleSidebar(false);
+    leaveSettings();
     setFilter({ clientId: Number(target.dataset.client), spaceId: null, projectId: null });
-  } else if (action === "notifications") {
-    openNotificationsDialog();
-  } else if (action === "ui-scale") {
-    openScaleDialog();
+  } else if (action === "settings") {
+    toggleSidebar(false);
+    showView("settings");
   } else if (action === "ai-settings") {
     openAiSettings();
-  } else if (action === "language") {
-    openLanguageDialog();
   } else if (action === "avatar") {
     openAvatarMenu({ person: me(), onChange: avatarAt => { store.session.user = { ...store.session.user, avatarAt }; render(); } });
   } else if (action === "accounts") {
@@ -609,6 +598,13 @@ async function handleAction(target, event) {
   }
   event.preventDefault();
   return true;
+}
+
+// A space, a project or a client picked in the sidebar while the settings are open: back to the tasks.
+function leaveSettings() {
+  if (store.view !== "settings") return;
+  store.view = "board";
+  writeLink();
 }
 
 // The view tabs (computers) and the tab bar / its sheet (phones).
@@ -682,6 +678,7 @@ export function startApp(element, session, { notice = null } = {}) {
   bindArchive(root);
   bindGoals(root);
   bindMail(root);
+  bindSettings(root);
   render();
   // an invitation link ("#join=CODE", kept across signing in) opens once the board is there
   const ready = reload().then(() => { const code = takeJoinLink(); if (code) openJoin(code); });

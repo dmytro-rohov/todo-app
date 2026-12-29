@@ -53,6 +53,6 @@ export async function request(path, options = {}) {
     return data;
   } catch (error) {
     if (error instanceof ApiError) throw error;
-    throw new ApiError(deadline.aborted ? 'Przekroczono czas oczekiwania. Odśwież dane przed ponownym zapisem — operacja mogła zostać wykonana.' : 'Brak połączenia z serwerem. Odśwież dane przed ponownym zapisem.', 0);
+    throw new ApiError(deadline.aborted ? 'Przekroczono czas oczekiwania. Odśwież dane przed ponownym zapisem: operacja mogła zostać wykonana.' : 'Brak połączenia z serwerem. Odśwież dane przed ponownym zapisem.', 0);
   }
 }

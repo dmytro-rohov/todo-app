@@ -1,6 +1,6 @@
 // Browser check of the filter bar and project colours on the board (e2e/ui-run.sh … app TEST=e2e/ui-board-filters.mjs):
 // "Wyczyść filtry" shows only while a filter is on and clears all of them; "Pokaż zakończone" off hides the whole
-// Zakończone column; a task in a project gets a pale tint of the project's colour, others keep the plain card.
+// Zakończone column; a task in a project has an edge in the project's colour, others keep the plain card.
 import { spawn } from "node:child_process";
 const BASE = process.env.TASKS_URL || "http://127.0.0.1:3197";
 const chrome = spawn("google-chrome", ["--headless=new", "--no-sandbox", "--disable-gpu", "--remote-debugging-port=9333", "--window-size=1440,900",
@@ -37,7 +37,7 @@ try {
   await send("Runtime.enable");
   await send("Page.enable");
   // e2e checks the Polish texts: a fresh test profile starts in Polish (Ukrainian is the default on a new device)
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { sessionStorage.setItem('mytko.intro-seen', '1'); if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
   await send("Page.navigate", { url: BASE + "/" }); await sleep(3500);
 
   check("no filter: no clear button", !(await clearShown()));
@@ -90,20 +90,19 @@ try {
   await api(`/api/tasks/${low.id}`, "DELETE"); await api(`/api/tasks/${top.id}`, "DELETE");
   await send("Page.reload"); await sleep(3000);
 
-  // a finished task looks inactive: crossed out, paler, greyer
+  // a finished task looks inactive: crossed out, paler
   const done = await ev(`(() => { const c = document.querySelector('.column--done .card'); if (!c) return null; const s = getComputedStyle(c), t = getComputedStyle(c.querySelector('.card__title'));
     const open = getComputedStyle(document.querySelector('.column--todo .card'));
     return { line: t.textDecorationLine, opacity: Number(s.opacity), filter: s.filter, openOpacity: Number(open.opacity), openLine: getComputedStyle(document.querySelector('.column--todo .card .card__title')).textDecorationLine }; })()`);
-  check("a finished card is crossed out, paler and greyer; open cards are not", done && done.line === "line-through" && done.opacity < 0.7 && /grayscale/.test(done.filter)
+  check("a finished card is crossed out and paler; open cards are not", done && done.line === "line-through" && done.opacity < 0.8
     && done.openOpacity === 1 && done.openLine === "none", JSON.stringify(done));
 
   const look = id => ev(`(() => { const c = document.querySelector('.card[data-id="${id}"]'); const s = getComputedStyle(c);
     return { bg: s.backgroundColor, pc: s.getPropertyValue("--pc").trim(), left: s.borderLeftColor, project: c.classList.contains("card--project") }; })()`);
   const tinted = await look(inProject.id), plain = await look(loose.id);
-  check("a task in a project is tinted with the project's colour", tinted.project && tinted.pc.toLowerCase() === project.color.toLowerCase() && tinted.bg !== plain.bg, JSON.stringify(tinted));
+  check("a task in a project has an edge in the project's colour", tinted.project && tinted.pc.toLowerCase() === project.color.toLowerCase() && tinted.left !== plain.left, JSON.stringify(tinted));
   check("a task without a project keeps the plain card", !plain.project && !plain.pc, JSON.stringify(plain));
-  const [r, g, b] = tinted.bg.match(/[\d.]+/g).map(Number);
-  check("the tint is pale (dark card, not the folder's strong colour)", Math.max(r, g, b) < 80, tinted.bg);
+  check("the card itself stays plain, so many projects on one board stay calm", tinted.bg === plain.bg, tinted.bg);
   // a new task can get its priority right away
   await click('[data-action="new-task"]');
   check("the new-task form offers the four priorities, Normalny chosen", await ev(`[...document.querySelectorAll('dialog[open] [name="priority"]')].map(i => i.value + (i.checked ? "*" : "")).join(",")`) === "P0,P1,P2*,P3");

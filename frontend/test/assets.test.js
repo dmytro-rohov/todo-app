@@ -23,7 +23,7 @@ test("SCSS declares the cascade layer order once and avoids deprecated @import",
   const style = readFileSync(join(frontendDir, "styles", "style.scss"), "utf8");
   // the reset is the Mytko Kit's (kit.reset), wrapped in the reset layer by style.scss
   const reset = readFileSync(join(frontendDir, "vendor", "mytko-kit", "styles", "_reset.scss"), "utf8");
-  assert.match(style, /^@layer reset, base, components, views, auth;$/m);
+  assert.match(style, /^@layer reset, base, components, shell, views, auth;$/m);
   assert.doesNotMatch(style, /@import/);
   assert.doesNotMatch(reset.replace(/^\/\/.*$/gm, ""), /@layer/, "the reset is wrapped by style.scss; nesting creates reset.reset");
 });
@@ -35,7 +35,7 @@ test("compiled stylesheet exists (run `npm run build` in frontend/)", (t) => {
     return;
   }
   const content = readFileSync(css, "utf8");
-  assert.match(content, /@layer reset, base, components, views, auth;/);
+  assert.match(content, /@layer reset, base, components, shell, views, auth;/);
   assert.doesNotMatch(content, /@layer reset\s*\{\s*@layer reset/);
 });
 
@@ -107,10 +107,10 @@ test("no API module hardcodes a localhost URL", () => {
 
 test("the app is installable: manifest, icons and a service worker that never touches the API", () => {
   assert.match(indexHtml, /<link rel="manifest" href="\.\/manifest\.webmanifest">/);
-  assert.match(indexHtml, /<meta name="theme-color" content="#0b110d">/);
+  assert.match(indexHtml, /<meta name="theme-color" content="#dbdacf">/);
   const manifest = JSON.parse(readFileSync(join(frontendDir, "manifest.webmanifest"), "utf8"));
   assert.deepEqual([manifest.name, manifest.start_url, manifest.display], ["Mytko Tasks", "/", "standalone"]);
-  for (const icon of manifest.icons) assert.ok(existsSync(join(frontendDir, icon.src)), icon.src);
+  for (const icon of manifest.icons) assert.ok(existsSync(join(frontendDir, icon.src.split("?")[0])), icon.src);
   assert.ok(manifest.icons.some(icon => icon.purpose === "maskable" && icon.sizes === "512x512"));
   // sw.js runs the Mytko Kit's worker core (importScripts) with Tasks' options
   const own = readFileSync(join(frontendDir, "sw.js"), "utf8");
@@ -127,11 +127,23 @@ test("the privacy policy page (Google OAuth) is a static page in the image, outs
   assert.match(page, /Limited Use/);
   assert.match(page, /calendar\.events/);
   assert.match(page, /hello@mytko\.dev/);
-  assert.doesNotMatch(page, /<script|style="/); // CSP: no inline script or style
+  assert.doesNotMatch(page, /<script(?![^>]* src=)|style="/); // CSP: no inline script or style
   const root = join(frontendDir, "..");
   assert.match(readFileSync(join(root, "Dockerfile"), "utf8"), /COPY frontend\/index\.html frontend\/privacy\.html frontend\//);
   assert.match(readFileSync(join(root, ".dockerignore"), "utf8"), /^!frontend\/privacy\.html$/m);
   // only the app's own navigations share the "/" cache entry (the kit core's `pages` option, on in Tasks' sw.js)
   assert.match(readFileSync(join(frontendDir, "sw.js"), "utf8"), /pages: true/);
   assert.match(readFileSync(join(frontendDir, "vendor", "mytko-kit", "js", "sw-core.js"), "utf8"), /path === "\/" \|\| path === "\/index\.html"/);
+});
+
+test("the calm look of mytko.dev: the theme before the first paint, the fonts' own sheet in the image, no colours of its own", () => {
+  assert.match(indexHtml, /<html lang="pl" data-look="calm">/);
+  assert.ok(indexHtml.indexOf("js/theme.js") < indexHtml.indexOf("dist/style.css"), "theme.js comes before the stylesheet");
+  for (const path of [...indexHtml.matchAll(/(?:href|src)="\.\/([^"?]+)/g)].map(match => match[1]).filter(path => path !== "dist/style.css")) {
+    assert.ok(existsSync(join(frontendDir, path)), path);
+  }
+  assert.match(readFileSync(join(frontendDir, "..", "Dockerfile"), "utf8"), /COPY frontend\/vendor\/mytko-kit\/styles\/look-calm-fonts\.css/);
+  // the views use the look's tokens, so light and dark both work: hex colours only where the tokens are set
+  const views = readFileSync(join(frontendDir, "styles", "style.scss"), "utf8").split("@layer components {")[1].replace(/\/\/.*$/gm, "");
+  assert.deepEqual((views.match(/#[0-9a-f]{3,8}\b/gi) || []).filter(colour => colour !== "#141414"), []); // the photo editor's own dark ground
 });

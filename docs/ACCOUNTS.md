@@ -1,7 +1,7 @@
 # Accounts
 
 Mytko Tasks has one administrator: **the owner** (the `AUTH_USERNAME` login, or "Zaloguj kontem Mytko" as
-`MYTKO_SSO_LOGIN`). The owner can create accounts for other people, e.g. a partner, in **Porządek → Konta**.
+`MYTKO_SSO_LOGIN`). The owner can create accounts for other people, e.g. a partner, in **Ustawienia → Konta**.
 
 | | Owner (administrator) | Member account |
 | --- | --- | --- |

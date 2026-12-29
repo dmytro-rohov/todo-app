@@ -41,6 +41,8 @@ COPY frontend/manifest.webmanifest frontend/sw.js frontend/
 COPY frontend/vendor/mytko-kit/js/ frontend/vendor/mytko-kit/js/
 COPY frontend/vendor/mytko-kit/locales/ frontend/vendor/mytko-kit/locales/
 COPY frontend/vendor/mytko-kit/assets/ frontend/vendor/mytko-kit/assets/
+# the fonts' own sheet: a plain file, so the addresses of the fonts stay right
+COPY frontend/vendor/mytko-kit/styles/look-calm-fonts.css frontend/vendor/mytko-kit/styles/
 COPY --from=css /build/frontend/dist/ frontend/dist/
 # Owned by root, readable by everyone, writable by nobody else: the runtime
 # user cannot modify application code.

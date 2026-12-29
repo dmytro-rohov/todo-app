@@ -5,13 +5,31 @@
 //   kit.base          the page itself (scale, html/body, focus, [hidden], …)                 @layer base
 //   kit.reset         the reset                                                              @layer reset
 //   kit.components    buttons, fields, chips, avatars, toasts, dialogs, … ($select-arrow) @layer components
-//   kit.shell-frame   sidebar, nav, main column, page heads, spinner                         @layer views (first)
+//   kit.shell-frame   sidebar, nav, main column, page heads                                  @layer views (first)
 //   kit.shell-pages   "soon" cards, Settings, accounts; tab bar off and collapsed rail        @layer views (after the app's views)
 //   kit.shell-nav     the "more" sheet and the tab bar alone (part of shell-pages; Tasks)    @layer views
 //   kit.shell-phone   the same on phones                     inside the app's @media (max-width: 900px) in @layer views
 //   kit.shell-motion  reduced motion                                                         @layer views (last)
 //   kit.auth          the login and start-up screens                                         @layer auth
 //   kit.device        iOS field zoom, finger-sized icon buttons                              @layer device
+//   kit.email-code    the e-mail code login dialog (email-code.js; 0.14.0)                   @layer components (after kit.components)
+//   kit.file-field    the file field (file-field.js; 0.15.0)                                 @layer components (after kit.components)
+//   kit.pick-list     the pick list (pick-list.js; 0.20.0)                                   @layer components (after kit.components)
+//   kit.rich-text     the rich text field (rich-text.js; 0.23.0)                             @layer components (after kit.components)
+//   kit.dropdown      the drop-down list in place of a <select> (dropdown.js; 0.25.0)        @layer components (after kit.components)
+//   kit.code-field    the code field (code-field.js; 0.28.0)                                 @layer components (after kit.components)
+//   kit.avatar        account pictures and their editor (avatar.js; inside kit.components; alone: dist/avatar.css, 0.21.0)
+//   kit.loader        the spinning circle and the loader of content still to come (loader.js; inside kit.components;
+//                     alone: dist/loader.css, 0.26.0)
+//   kit.privacy       the privacy policy (privacy.js; 0.22.0; alone: dist/privacy.css)            @layer components
+//   kit.privacy-page  its stand-alone page (privacyDocument; privacy/dist/privacy.css)           @layer base (after kit.tokens)
+//   kit.terms         the terms of service (terms.js; 0.24.0; alone: dist/terms.css; the policy's look)   @layer components
+//   kit.terms-page    its stand-alone page (termsDocument; terms/dist/terms.css)                 @layer base (after kit.tokens)
+//   kit.calm-look     the calm look on the kit's classes (_calm.scss; 0.34.0), for <html data-look="calm">; needs
+//                     look-calm.css (its colours) after the tokens; calm-*: the same pieces for an app's own classes
+//                                                                                          @layer views (last)
+//   kit.look-calm     look-calm.css as a mixin                                            @layer base (after kit.tokens)
+//   kit.legal($block), kit.legal-page($block): that look for another block name (_legal.scss)
 //
 // Never edit these files in an app (vendor/mytko-kit is a copy): change the kit and run its sync.
 @use "sass:meta";
@@ -19,9 +37,25 @@
 @forward "components";
 @forward "shell";
 @forward "device";
+@forward "email-code";
+@forward "file-field";
+@forward "pick-list";
+@forward "rich-text";
+@forward "dropdown";
+@forward "code-field";
+@forward "avatar";
+@forward "loader";
+@forward "legal";
+@forward "privacy";
+@forward "terms";
+@forward "calm";
 
 @mixin tokens {
     @include meta.load-css("tokens");
+}
+
+@mixin look-calm {
+    @include meta.load-css("look-calm");
 }
 
 @mixin reset {

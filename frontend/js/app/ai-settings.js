@@ -1,4 +1,4 @@
-// Porządek → "AI i Workflow" (owner only): is Mytko Workflow connected right now, turn the connection on/off;
+// Ustawienia → "AI i Workflow" (owner only): is Mytko Workflow connected right now, turn the connection on/off;
 // the AI on/off (any provider; off: nothing is sent to the AI, everything is done by hand) and how tasks reach the Workflow ToDo.
 import { api } from "../api/client.js";
 import { escapeHtml } from "../../vendor/mytko-kit/js/core.js";

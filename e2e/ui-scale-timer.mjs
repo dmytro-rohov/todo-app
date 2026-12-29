@@ -33,9 +33,9 @@ try {
   await send("Runtime.enable");
   await send("Page.enable");
   // e2e checks the Polish texts: a fresh test profile starts in Polish (Ukrainian is the default on a new device)
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { sessionStorage.setItem('mytko.intro-seen', '1'); if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
   await send("Page.navigate", { url: BASE + "/" }); await sleep(3500);
-  check("computers: the interface is at 75%", await rootPx() === 12, String(await rootPx()));
+  check("computers: the interface is at 90%", Math.abs(await rootPx() - 14.4) < 0.01, String(await rootPx()));
   check("P0 is shown on its card", await ev(`document.querySelector('.card[data-id="${urgent.id}"] .chip--p0')?.textContent === "Krytyczny"`));
   check("P3 is shown on its card", await ev(`document.querySelector('.card[data-id="${low.id}"] .chip--p3')?.textContent === "Niski"`));
   check("the default P2 adds no chip", await ev(`!document.querySelector('.card[data-id="${plain.id}"] .chip--priority')`));
@@ -60,15 +60,15 @@ try {
   await ev("document.dispatchEvent(new Event('visibilitychange'))"); await sleep(1500);
   check("a finished task keeps its time on the card", await ev(`/\\d+ s/.test(document.querySelector('[data-drop="done"] .card[data-id="${plain.id}"] .timer')?.textContent || "")`));
 
-  await click('[data-action="ui-scale"]');
-  await ev(`(() => { const r = document.querySelector('dialog[open] input[value="1"]'); r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(300);
+  await click('[data-action="settings"]'); await sleep(500);
+  await ev(`(() => { const r = document.querySelector('.settings input[name="scale"][value="1"]'); r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); })()`); await sleep(300);
   check("Rozmiar interfejsu changes the size at once", await rootPx() === 16, String(await rootPx()));
   await send("Page.reload"); await sleep(3000);
   check("…and is kept on this device", await rootPx() === 16, String(await rootPx()));
   await ev("localStorage.removeItem('mytko-tasks:ui-scale')");
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
   await send("Page.reload"); await sleep(3000);
-  check("phones: the interface is at 70%", Math.abs(await rootPx() - 11.2) < 0.01, String(await rootPx()));
+  check("phones: the interface is at 100%", await rootPx() === 16, String(await rootPx()));
   check("phones: no sideways page scroll", await ev("document.documentElement.scrollWidth <= innerWidth"), String(await ev("document.documentElement.scrollWidth")));
   check("no console errors or exceptions", errors.length === 0, errors.slice(0, 2).join(" | "));
 } catch (error) {

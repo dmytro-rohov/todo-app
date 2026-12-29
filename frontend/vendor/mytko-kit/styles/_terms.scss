@@ -1,0 +1,14 @@
+// Mytko Kit: the terms of service (terms.js, 0.24.0), the privacy policy's look (_legal.scss).
+//   kit.terms       the terms termsHtml() gives (.terms), in the app's components layer; an app without Sass links
+//                   styles/dist/terms.css (npm run css) instead
+//   kit.terms-page  the stand-alone page of termsDocument() (body.terms-page), in the base layer after the tokens:
+//                   terms/dist/terms.css (npm run terms) is tokens + page + terms for the static pages
+@use "legal";
+
+@mixin terms {
+    @include legal.legal(terms);
+}
+
+@mixin terms-page {
+    @include legal.legal-page(terms);
+}

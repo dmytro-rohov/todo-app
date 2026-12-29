@@ -7,7 +7,7 @@
  * light page (Workflow's sidebar). The light palette comes from Mytko Workflow's light theme; no vanilla app uses it yet.
  *
  * Sizes are rem: the vanilla apps scale the whole interface with --ui-scale (html font-size = 16px * --ui-scale, 75% on
- * computers, 70% on phones). The size tokens below describe what the kit's components draw today (2.75rem buttons, etc.);
+ * computers, 70% on phones). The size tokens below describe what the kit's components draw today (3rem buttons since 0.29.2, etc.);
  * new code uses them, the components move to them in later kit versions.
  */
 :root, [data-theme="dark"] {
@@ -31,12 +31,13 @@
     --success-soft: #8fd65a1f;
     --danger: #ff9a89;
     --danger-soft: #ff9a891a;
-    --radius: 0.75rem;
-    --radius-lg: 1rem;
+    --radius: 1rem;
+    --radius-lg: 1.375rem;
     --shadow: 0 1.125rem 3.125rem #00000073;
     --shadow-color: #00000073; /* the shadow's colour alone, for an app's own shadow shapes */
     --font: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
     --font-display: Manrope, Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; /* code (0.28.0) */
     --tabbar-h: 4.75rem;
     --space-1: 0.25rem;
     --space-2: 0.5rem;
@@ -45,12 +46,24 @@
     --space-5: 1.25rem;
     --space-6: 1.5rem;
     --space-8: 2rem;
-    --control-h: 2.75rem;
+    --control-h: 3rem;
     --control-h-sm: 2.25rem;
-    --control-radius: 0.6875rem;
-    --radius-sm: 0.625rem;
+    --control-radius: 1rem;
+    --radius-sm: 0.875rem;
     --sidebar-w: 15.5rem;
     --sidebar-rail-w: 4.75rem;
+    /* the colours of code (the code field, 0.28.0): each at least 4.5:1 on the surfaces */
+    --code-comment: #84918a;
+    --code-punct: #98a49a;
+    --code-keyword: #c79bff;
+    --code-tag: #6fb3ff;
+    --code-literal: #6fb3ff;
+    --code-property: #8fd0ff;
+    --code-selector: #e2c27d;
+    --code-string: #f0a77c;
+    --code-value: #f0a77c;
+    --code-number: #b9e39a;
+    --code-function: #e2d58c;
     color-scheme: dark;
 }
 
@@ -77,5 +90,16 @@
     --danger-soft: #ffe4de;
     --shadow: 0 0.875rem 2.375rem #17211712;
     --shadow-color: #17211712;
+    --code-comment: #646f66;
+    --code-punct: #5d695f;
+    --code-keyword: #7a3fc2;
+    --code-tag: #1f5fbf;
+    --code-literal: #1f5fbf;
+    --code-property: #0e6b8a;
+    --code-selector: #8a5a00;
+    --code-string: #a3411c;
+    --code-value: #a3411c;
+    --code-number: #2f7a3a;
+    --code-function: #6b5d00;
     color-scheme: light;
 }

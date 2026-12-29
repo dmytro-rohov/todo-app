@@ -5,7 +5,7 @@
 // The start of every app (bootApp, registerServiceWorker: boot.js, which still works) is here too: one file for both.
 import { ApiError, request } from "./http.js";
 import { LANG, appInfo, escapeHtml, storageKey, t, translateStatic, useLang } from "./core.js";
-import { applyScale, finishStartup, markWelcome, startupStep, toast } from "./ui.js";
+import { applyScale, brandMark, finishStartup, markWelcome, startIntro, startupStep, toast } from "./ui.js";
 import { iconPx as icon } from "./icons.js";
 
 const MYTKO_ACCOUNT = new URL("../assets/mytko-account.png", import.meta.url).href;
@@ -87,8 +87,8 @@ export function renderLogin(root, state, { onAuthenticated, notice = null }) {
         <span class="orbits__ring orbits__ring--inner"><i></i><i></i></span>
       </div>
       <div class="auth-brand">
-        <img class="auth-brand__tile" src="${LOGO}" alt="" width="86" height="86">
-        <span><strong>Mytko</strong><span>${escapeHtml(app.short)}</span></span>
+        ${app.mark ? `${brandMark()}<strong>${escapeHtml(app.short)}</strong>` : `<img class="auth-brand__tile" src="${LOGO}" alt="" width="86" height="86">
+        <span><strong>Mytko</strong><span>${escapeHtml(app.short)}</span></span>`}
       </div>
       <div class="auth-hero__copy">
         <p class="auth-hero__title">${escapeHtml(t("hero.title"))} <span>${escapeHtml(t("hero.titleAccent"))}</span></p>
@@ -253,6 +253,7 @@ function message(root, key) {
 }
 
 export async function bootApp({ startApp, keepOffline = false, beforeSession = null, afterLogin = () => window.location.pathname }) {
+  startIntro();
   applyScale();
   useLang(LANG);
   translateStatic();

@@ -1,0 +1,10 @@
+// The privacy policy alone (privacy.js: privacyHtml), for an app without Sass: compiled into dist/privacy.css by
+// npm run css (tools/build-css.mjs; a test checks it is up to date). Colours from the Mytko tokens when the page has
+// them (_privacy.scss); the layers are declared in the Mytko order, so the sheet may be linked before or after the
+// app's own.
+@use "index" as kit;
+@layer reset, base, components, views, auth, device;
+
+@layer components {
+    @include kit.privacy;
+}

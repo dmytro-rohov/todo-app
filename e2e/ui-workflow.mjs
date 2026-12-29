@@ -34,7 +34,7 @@ try {
   await send("Runtime.enable");
   await send("Page.enable");
   // e2e checks the Polish texts: a fresh test profile starts in Polish (Ukrainian is the default on a new device)
-  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: "try { sessionStorage.setItem('mytko.intro-seen', '1'); if (localStorage.getItem('mytko-tasks:lang') === null) localStorage.setItem('mytko-tasks:lang', 'pl'); } catch {}" });
   await send("Page.navigate", { url: `${BASE}/#task-${own.id}` }); await sleep(3500);
   check("a private task cannot be sent", await ev("document.querySelector('.workflow-cell')?.textContent.includes('nie jest widoczna dla agentów') && !document.querySelector('[data-d=\"workflow-on\"]')"));
   await send("Page.navigate", { url: `${BASE}/#task-${task.id}` }); await sleep(3500);

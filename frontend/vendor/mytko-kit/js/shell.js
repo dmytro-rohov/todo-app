@@ -8,10 +8,24 @@
 // The Settings / Profile blocks every app has (settings.js, which still works) are here too: one file for both.
 import { LANG, LANGUAGES, appInfo, escapeHtml, initials, t } from "./core.js";
 import { icon } from "./icons.js";
-import { SCALES, dialog, dialogHead, savedScale } from "./ui.js";
+import { brandMark, SCALES, dialog, dialogHead, savedScale } from "./ui.js";
 import { MYTKO_APPS, otherApps } from "./apps.js";
 
 const LOGO = "./icons/icon-192.png";
+
+export { brandMark };
+const brand = () => `<span class="brand">${brandMark()}<strong>${escapeHtml(appInfo().short)}</strong></span>`;
+
+// Light or dark at a press (0.40.0): theme.js does the click; the styles show the sun or the moon (kit.calm-shell).
+export function themeButton() {
+  return `<button type="button" class="icon-btn theme-btn" data-theme-toggle aria-label="${escapeHtml(t("theme.toggle"))}" title="${escapeHtml(t("theme.toggle"))}">${icon("sun")}${icon("moon")}</button>`;
+}
+
+// The phone's header (0.40.0): the mark and the app's name, tools (raw HTML) and the theme's button on the right. Hidden
+// on computers, where the sidebar has them.
+export function phoneBar({ tools = "" } = {}) {
+  return `<header class="phone-bar">${brand()}<div class="phone-bar__tools">${tools}${themeButton()}</div></header>`;
+}
 
 // A view's title row: its icon tile, the name and a lead line; actions: buttons on the right (raw HTML).
 export function pageHead(view, lead, actions = "") {
@@ -53,7 +67,7 @@ export function appLinks({ current = appInfo().id, apps = MYTKO_APPS } = {}) {
   if (!others.length) return "";
   return `<nav class="mytko-apps" aria-label="${escapeHtml(t("apps.title"))}">
       <p class="mytko-apps__title">${escapeHtml(t("apps.title"))}</p>
-      ${others.map(app => `<a class="nav-item mytko-apps__item" href="${escapeHtml(app.url)}" rel="noopener" title="${escapeHtml(app.name)}">${icon(app.icon)}<span>${escapeHtml(app.name)}</span></a>`).join("")}
+      ${others.map(app => `<a class="nav-item mytko-apps__item" href="${escapeHtml(app.url)}" rel="noopener" title="${escapeHtml(app.name)}" aria-label="${escapeHtml(app.name)}">${icon(app.icon)}<span>${escapeHtml(app.name)}</span></a>`).join("")}
     </nav>`;
 }
 
@@ -65,24 +79,25 @@ export function appsBlock({ current = appInfo().id, apps = MYTKO_APPS } = {}) {
   return `<section class="settings-block">
         <h2 class="settings-block__title">${icon("layers")}${escapeHtml(t("apps.title"))}</h2>
         <nav class="mytko-apps mytko-apps--block" aria-label="${escapeHtml(t("apps.title"))}">
-          ${others.map(app => `<a class="nav-item mytko-apps__item" href="${escapeHtml(app.url)}" rel="noopener">${icon(app.icon)}<span>${escapeHtml(app.name)}</span></a>`).join("")}
+          ${others.map(app => `<a class="nav-item mytko-apps__item" href="${escapeHtml(app.url)}" rel="noopener" aria-label="${escapeHtml(app.name)}">${icon(app.icon)}<span>${escapeHtml(app.name)}</span></a>`).join("")}
         </nav>
       </section>`;
 }
 
 // views: [[name, view], …] in the main list; foot: [name, view] above the account (the settings / profile view).
 // avatar: HTML of the account's badge (default: initials on lime). apps (0.9.0): true, or appLinks' options — the
-// other Mytko apps under the views (default: none, as before).
-export function sidebar({ views, foot, active, collapsed = false, user, avatar = null, apps = null }) {
+// other Mytko apps under the views (default: none, as before). mark (0.40.0): the calm look's sidebar, the Mytko mark with
+// the app's name and the theme's button, then one panel with the rest.
+export function sidebar({ views, foot, active, collapsed = false, user, avatar = null, apps = null, mark = false }) {
   const app = appInfo();
   return `<aside class="sidebar" aria-label="${escapeHtml(t("nav.main"))}">
     <div class="sidebar__brand">
-      <img src="${LOGO}" alt="" width="44" height="44">
-      <span><strong>Mytko</strong><small>${escapeHtml(app.short)}</small></span>
+      ${mark ? `${brand()}${themeButton()}` : `<img src="${LOGO}" alt="" width="44" height="44">
+      <span><strong>Mytko</strong><small>${escapeHtml(app.short)}</small></span>`}
       <button type="button" class="icon-btn sidebar__collapse" data-collapse aria-label="${escapeHtml(t(collapsed ? "nav.expand" : "nav.collapse"))}"
         aria-pressed="${collapsed}">${icon("sidebar")}</button>
     </div>
-    <nav class="sidebar__nav">${views.map(([name, view]) => navItem(name, view, active)).join("")}</nav>
+    ${mark ? `<div class="sidebar__panel">` : ""}<nav class="sidebar__nav">${views.map(([name, view]) => navItem(name, view, active)).join("")}</nav>
     ${apps ? appLinks(apps === true ? {} : apps) : ""}
     <div class="sidebar__foot">
       ${foot ? navItem(foot[0], foot[1], active) : ""}
@@ -91,7 +106,7 @@ export function sidebar({ views, foot, active, collapsed = false, user, avatar =
         <span class="profile__text"><strong>${escapeHtml(user.name)}</strong><small>${escapeHtml(t(`role.${user.role}`))}</small></span>
         <button type="button" class="icon-btn" data-logout aria-label="${escapeHtml(t("nav.logout"))}" title="${escapeHtml(t("nav.logout"))}">${icon("logout")}</button>
       </div>
-    </div>
+    </div>${mark ? "</div>" : ""}
   </aside>`;
 }
 
@@ -173,11 +188,22 @@ export function languageBlock() {
 
 export function scaleBlock() {
   const scale = savedScale();
-  const label = value => (value === "auto" ? t("settings.scale.auto") : `${Math.round(Number(value) * 100)}%`);
+  const label = value => (value === "auto" ? t(globalThis.document?.documentElement?.dataset?.look === "calm" ? "settings.scale.autoCalm" : "settings.scale.auto") : `${Math.round(Number(value) * 100)}%`);
   return `<section class="settings-block">
         <h2 class="settings-block__title">${icon("sliders")}${escapeHtml(t("settings.scale"))}</h2>
         <p class="settings-block__note">${escapeHtml(t("settings.scaleHint"))}</p>
         <div class="scale-options" role="radiogroup" aria-label="${escapeHtml(t("settings.scale"))}">${SCALES.map(value =>
           `<label class="check"><input type="radio" name="scale" value="${value}"${value === scale ? " checked" : ""}>${escapeHtml(label(value))}</label>`).join("")}</div>
+      </section>`;
+}
+
+// The theme (0.40.0; theme.js does the change event): the device's, light or dark, kept on this device.
+export function themeBlock() {
+  const chosen = globalThis.mytkoTheme?.choice() ?? "system";
+  return `<section class="settings-block">
+        <h2 class="settings-block__title">${icon("sun")}${escapeHtml(t("settings.theme"))}</h2>
+        <p class="settings-block__note">${escapeHtml(t("settings.themeHint"))}</p>
+        <div class="scale-options" role="radiogroup" aria-label="${escapeHtml(t("settings.theme"))}">${["system", "light", "dark"].map(value =>
+          `<label class="check"><input type="radio" name="theme" value="${value}"${value === chosen ? " checked" : ""}>${escapeHtml(t(`settings.theme.${value}`))}</label>`).join("")}</div>
       </section>`;
 }

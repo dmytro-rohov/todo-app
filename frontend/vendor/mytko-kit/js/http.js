@@ -28,7 +28,17 @@ const MESSAGES = {
   "Push notifications are not configured": "push.unavailable",
   "This push service is not supported": "push.unsupported",
   "This device is not subscribed": "push.gone",
-  "The notification could not be sent": "push.sendFailed"
+  "The notification could not be sent": "push.sendFailed",
+  "Invalid e-mail address": "emailCode.error.invalidEmail",
+  "Wait before asking for another code": "emailCode.error.tooSoon",
+  "Too many codes": "emailCode.error.rateLimited",
+  "Invalid code": "emailCode.error.invalidCode",
+  "The code has expired": "emailCode.error.expired",
+  "Too many wrong codes": "emailCode.error.tooManyAttempts",
+  "The code could not be sent": "emailCode.error.send",
+  // account pictures (avatars.js, 0.19.1)
+  "Invalid photo": "avatar.unreadable",
+  "Photo not found": "avatar.gone"
 };
 
 // The app's server messages: { "Plan not found": "error.refresh", … } — kept in core.js (setupKit does not load this
@@ -60,9 +70,10 @@ export function addAnswerEvents(events = {}) {
   Object.assign(ANSWER_EVENTS, events);
 }
 
-// reason: the server's own (English, stable) message, for code that acts on a particular answer.
+// reason: the server's own (English, stable) message, for code that acts on a particular answer; data: the whole
+// parsed answer (e.g. the e-mail code's { error, retryAfterMs }), null without one.
 export class ApiError extends Error {
-  constructor(message, status, reason = null) { super(message); this.name = "ApiError"; this.status = status; this.reason = reason; }
+  constructor(message, status, reason = null, data = null) { super(message); this.name = "ApiError"; this.status = status; this.reason = reason; this.data = data; }
 }
 
 // A signal aborted after `ms` or with `outer`: a plain controller, so also older iPhones without AbortSignal.timeout/any.
@@ -95,7 +106,7 @@ export async function request(path, options = {}) {
     if (!response.ok && typeof data?.message === "string" && Object.hasOwn(ANSWER_EVENTS, data.message)) globalThis.dispatchEvent?.(new Event(ANSWER_EVENTS[data.message]));
     if (!response.ok) {
       const known = data && typeof data.message === "string" ? messageKey(data.message) : null;
-      throw new ApiError(known ? t(known) : t("error.server", { status: response.status }), response.status, data?.message ?? null);
+      throw new ApiError(known ? t(known) : t("error.server", { status: response.status }), response.status, data?.message ?? null, data);
     }
     return data;
   } catch (error) {

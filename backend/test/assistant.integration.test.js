@@ -89,6 +89,87 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     assert.deepEqual([(await task(plain.body.data.id)).dueDate, (await task(plain.body.data.id)).date], [null, form.date], "no day said: none, as the form left empty");
   });
 
+  test("two spaces with a project of the same name: the space said with it decides, for adding, listing and moving", async () => {
+    const home = (await call("/api/spaces", "POST", { name: "Dom", color: "#16a34a" })).body;
+    const family = (await call("/api/spaces", "POST", { name: "Dom rodzinny", color: "#0ea5e9" })).body;
+    const project = async (name, space) => (await call("/api/projects", "POST", { name, color: "#16a34a", spaceId: space.id })).body;
+    const here = await project("Ogród", home), there = await project("Ogród", family);
+    await project("Dach", family);
+
+    const added = await run("tasks.add_task", { title: "Posadzić róże", project: "ogród", space: "Dom rodzinny" });
+    assert.equal(added.status, 200, JSON.stringify(added.body));
+    assert.deepEqual([(await task(added.body.data.id)).projectId, (await task(added.body.data.id)).spaceId], [there.id, family.id]);
+    const other = (await run("tasks.add_task", { title: "Skosić trawę", project: "ogród", space: "dom" })).body.data.id;
+    assert.equal((await task(other)).projectId, here.id);
+    assert.deepEqual((await run("tasks.list", { project: "ogród", space: "dom rodzinny" })).body.data.tasks.map(t => t.id), [added.body.data.id]);
+    assert.equal((await run("tasks.update_task", { task: "skosić", project: "ogród", space: "dom rodzinny" })).status, 200);
+    assert.deepEqual([(await task(other)).projectId, (await task(other)).spaceId], [there.id, family.id]);
+
+    // "Prywatne" said with a project is a space like any other: a private task never lands in a shared project of that name
+    const priv = (await call("/api/spaces")).body.find(s => s.key === "private");
+    const mine = await project("Ogród", priv);
+    const own = await run("tasks.add_task", { title: "Kupić sekator", project: "ogród", space: "Prywatne" });
+    assert.deepEqual([(await task(own.body.data.id)).projectId, (await task(own.body.data.id)).spaceId], [mine.id, priv.id]);
+    const refused = await run("tasks.add_task", { title: "Sekret", project: "dach", space: "prywatne" });
+    assert.deepEqual([refused.status, refused.body.message], [400, "Project \"Dach\" belongs to the space \"Dom rodzinny\""]);
+    // no space said and more than one such project: a question back, not the first one found
+    const which = await run("tasks.add_task", { title: "Podlać", project: "ogród" });
+    assert.equal(which.status, 400);
+    assert.match(which.body.message, /^Which project "Ogród"\? There is one in: .*Dom rodzinny/);
+
+    // a name that only begins like the private space is a name: of a space and of a project
+    const relatives = (await call("/api/spaces", "POST", { name: "Prywatne rodzinne", color: "#16a34a" })).body;
+    const theirs = await project("Ogród", relatives), garden = await project("Private garden", relatives);
+    const place = async input => { const answer = await run("tasks.add_task", { title: "Gdzie trafi", ...input }); assert.equal(answer.status, 200, JSON.stringify(answer.body));
+      const row = await task(answer.body.data.id); return [row.spaceId, row.projectId]; };
+    assert.deepEqual(await place({ project: "ogród", space: "Prywatne rodzinne" }), [relatives.id, theirs.id]);
+    assert.deepEqual(await place({ space: "Prywatne rodzinne" }), [relatives.id, null]);
+    assert.deepEqual(await place({ project: "Private garden" }), [relatives.id, garden.id]);
+    assert.deepEqual(await place({ project: "Private garden", space: "Prywatne rodzinne" }), [relatives.id, garden.id]);
+    assert.deepEqual(await place({ project: "prywatne" }), [priv.id, null], "said as the project: no project, the private space");
+    assert.deepEqual(await place({ space: "prywatnej" }), [priv.id, null]);
+    // even when a shared space or a project has exactly that name: what is private is never published
+    const trap = (await call("/api/spaces", "POST", { name: "Private", color: "#16a34a", shared: true })).body;
+    await project("Prywatne", trap);
+    const secret = (await run("tasks.add_task", { title: "Tajna sprawa", project: "Ogród", space: "Prywatne" })).body.data.id;
+    const mineAgain = async () => assert.equal((await run("tasks.update_task", { task: "tajna sprawa", project: "ogród", space: "Prywatne" })).status, 200);
+    for (const input of [{ space: "private" }, { project: "prywatne" }, { project: "prywatne", space: "prywatne" }]) {
+      assert.deepEqual(await place(input), [priv.id, null], JSON.stringify(input));
+      const moved = await run("tasks.update_task", { task: "tajna sprawa", ...input });
+      if (input.project) assert.equal(moved.status, 200, JSON.stringify(moved.body));
+      assert.equal((await task(secret)).spaceId, priv.id, JSON.stringify(input));
+      if (input.project) assert.equal((await task(secret)).projectId, null, JSON.stringify(input));
+      await mineAgain();
+    }
+    // the private word as the project with a shared space: a contradiction, refused by every tool, nothing written
+    for (const [tool, input] of [["add_task", { title: "Nie zapisuj" }], ["update_task", { task: "tajna sprawa" }], ["list", {}]]) {
+      const answer = await run(`tasks.${tool}`, { ...input, project: "prywatne", space: "Dom" });
+      assert.equal(answer.status, 400, `${tool} ${JSON.stringify(answer.body)}`);
+      assert.match(answer.body.message, /^"prywatne" is the owner's private space, not a project in "Dom"/);
+    }
+    assert.deepEqual([(await task(secret)).spaceId, (await task(secret)).projectId], [priv.id, mine.id]);
+
+    // the exact name wins over a longer one that happens to be here; two of the same name are refused and nothing is written
+    await project("Dach garażu", home);
+    await project("Taras", home); await project("Taras", home);
+    await call("/api/spaces", "POST", { name: "Działka", color: "#16a34a" }); await call("/api/spaces", "POST", { name: "Działka", color: "#0ea5e9" });
+    const before = (await call("/api/tasks")).body.length;
+    for (const [input, message] of [[{ project: "dach", space: "Dom" }, /^Project "Dach" belongs to the space "Dom rodzinny"$/],
+      [{ project: "taras", space: "Dom" }, /^There are 2 projects named "Taras"/], [{ project: "taras" }, /^There are 2 projects named "Taras"/], [{ space: "działka" }, /^There are 2 spaces named "Działka"/]]) {
+      const answer = await run("tasks.add_task", { title: "Nie zapisuj", ...input });
+      assert.equal(answer.status, 400, JSON.stringify(answer.body));
+      assert.match(answer.body.message, message);
+      assert.equal((await run("tasks.update_task", { task: "róże", ...input })).status, 400);
+    }
+    assert.equal((await call("/api/tasks")).body.length, before);
+    assert.equal((await task(added.body.data.id)).projectId, there.id, "not moved either");
+    assert.equal((await run("tasks.add_task", { title: "Naprawić bramę", project: "dach gar", space: "Dom" })).status, 200, "a part of the name is enough when it is clear");
+
+    // "Dom" is not "Dom rodzinny": a project that is only there is refused, nothing lands in the wrong space
+    const wrong = await run("tasks.add_task", { title: "Naprawić rynnę", project: "dach", space: "Dom" });
+    assert.deepEqual([wrong.status, wrong.body.message], [400, "Project \"Dach\" belongs to the space \"Dom rodzinny\""]);
+  });
+
   test("tasks.list: open tasks with ids, a day, a range, a column, a project, words", async () => {
     const space = (await call("/api/spaces", "POST", { name: "Dom", color: "#16a34a" })).body;
     const project = (await call("/api/projects", "POST", { name: "Remont", color: "#16a34a", spaceId: space.id })).body;
@@ -101,15 +182,17 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     assert.equal(all.status, 200, JSON.stringify(all.body));
     assert.deepEqual(all.body.data.tasks.map(t => t.id), [paint.id, oil.id], "open: not done, not a long-term plan; by day");
     assert.deepEqual(all.body.data.tasks[1], { id: oil.id, title: "Kupić olej", status: "todo", date: "2026-11-12", dueDate: "2026-11-14", priority: "P1", space: "Prywatne", project: null });
-    assert.equal(all.body.summary, "Zadania (2): Kupić farbę (ToDo, 2026-11-12, Dom › Remont); ❗ Kupić olej (ToDo, termin 2026-11-14, Prywatne)");
+    assert.equal(all.body.summary, "Zadania (2): Kupić farbę (ToDo, bez terminu, Dom › Remont); ❗ Kupić olej (ToDo, termin 2026-11-14, Prywatne)");
     assert.deepEqual((await run("tasks.list", { date: "2026-11-14" })).body.data.tasks.map(t => t.id), [oil.id], "the deadline, not the day it was written");
-    assert.deepEqual((await run("tasks.list", { from: "2026-11-09", to: "2026-11-13" })).body.data.tasks.map(t => t.id), [paint.id]);
-    const done = await run("tasks.list", { status: "done", date: "2026-11-12" });
+    assert.deepEqual((await run("tasks.list", { from: "2026-11-09", to: "2026-11-13" })).body.data.tasks.map(t => t.id), [], "a task without a deadline is on no day");
+    // the database finishes it now, whatever day the assistant believes it is
+    const finishedOn = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Warsaw" });
+    const done = await run("tasks.list", { status: "done", date: finishedOn });
     assert.deepEqual(done.body.data.tasks.map(t => t.id), [call1.id], "finished that day");
     assert.deepEqual((await run("tasks.list", { status: "planned" })).body.data.tasks.map(t => t.id), [plan.id]);
     assert.equal((await run("tasks.list", { status: "all" })).body.data.total, 4);
     const inProject = await run("tasks.list", { project: "remont" });
-    assert.equal(inProject.body.summary, "Zadania (1): Kupić farbę (ToDo, 2026-11-12)");
+    assert.equal(inProject.body.summary, "Zadania (1): Kupić farbę (ToDo, bez terminu)");
     assert.deepEqual((await run("tasks.list", { space: "prywatne" })).body.data.tasks.map(t => t.id), [oil.id]);
     assert.deepEqual((await run("tasks.list", { query: "MATOWA" })).body.data.tasks.map(t => t.id), [paint.id], "the description too");
     assert.equal((await run("tasks.list", { query: "nic takiego" })).body.summary, "Brak takich zadań.");
@@ -125,7 +208,7 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
 
     const ambiguous = await run("tasks.set_status", { task: "kupić", status: "done" });
     assert.equal(ambiguous.status, 400);
-    assert.match(ambiguous.body.message, new RegExp(`^Which task\\? ${oil.id}: Kupić olej \\(ToDo, 2026-11-12\\); ${paint.id}: Kupić farbę`));
+    assert.match(ambiguous.body.message, new RegExp(`^Which task\\? ${oil.id}: Kupić olej \\(ToDo, bez terminu\\); ${paint.id}: Kupić farbę`));
     assert.equal((await run("tasks.set_status", { task: "kosmos", status: "done" })).status, 404);
 
     const finished = await run("tasks.set_status", { task: "kupić ol", status: "done" });
@@ -271,7 +354,9 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     const tools = (await ask("/tools")).body;
     assert.deepEqual(tools.tools.map(t => t.name), ["tasks.add_task", "tasks.today", "tasks.list", "tasks.set_status", "tasks.update_task",
       "tasks.restore_task", "tasks.add_note", "tasks.add_subtask", "tasks.set_subtask"]);
-    assert.deepEqual({ ...tools.context, spaces: [...tools.context.spaces].sort() },
+    const { tasks: open, ...context } = tools.context; // the open tasks too: Home's planner picks the one meant
+    assert.ok(Array.isArray(open));
+    assert.deepEqual({ ...context, spaces: [...context.spaces].sort() },
       { today: "2026-11-12", spaces: ["Dom", "Praca", "Prywatne"], projects: [{ name: "Remont", space: "Dom" }], assignees: ["Ania"] }, "spaces in the app's order");
   });
 });
