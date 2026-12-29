@@ -36,20 +36,15 @@ const LIMIT = 15;
 const LIST_LIMIT = 25;
 const CANDIDATES = 5;
 // what the owner may say for the private space, for "no one" / "no project" / "no deadline", and for themselves
-// The private space said by its kind: these words in their forms, alone or with "space" ("prywatnej", "private space").
-// Always the owner's private space, whatever others name a shared space or a project, so a private task is never
-// published. Any other name with such a word in it ("ПриватБанк", "Prywatne rodzinne") is a name, and only an exact one.
-// every case of the adjective, its adverb and its noun (privacy); the Cyrillic endings: Ukrainian, then Russian
-const CYRILLIC = "ий|а|е|і|у|о|ого|ої|ому|ій|ою|им|ім|их|ими|ість|ості|істю|остей|ый|ая|ое|ые|ой|ую|ом|ым|ых|ыми|ость|ости|остью";
-// stem → its endings (none: the bare stem, "prywat", "приват"); both patterns below are made of this one list
-const PRIVATE_STEMS = {
-  prywat: "a|y|ę|ą|o|n(?:y|a|e|i|ą|ie|iej|o|ej|ego|emu|ym|ymi|ych|ość|ości|ością)?", privat: "e(?:ly|ness)?", privac: "y",
-  приват: `у|і|ом|и|ів|ам|ами|ах|н(?:${CYRILLIC})?`, особист: CYRILLIC
-};
-const PRIVATE_FORMS = Object.entries(PRIVATE_STEMS).map(([stem, endings]) => `${stem}(?:${endings})?`).join("|");
-const SPACE_FORMS = "przestrze(?:ń|ni|nią)|space|прост(?:ір|ору|орі|ором|орові)";
+// The private space said by its kind, one word ("prywatnej", "приватна") or with "space" ("private space"): always the
+// owner's private space, whatever others name a shared space or a project, so a private task is never published. Slavic
+// adjective stems take any ending (every case, the noun, a spelling without diacritics); the short stems, which also
+// begin real names ("ПриватБанк", "PrivateBank"), take only their own endings.
+const PRIVATE_FORMS = "(?:prywatn|приватн|особист)\\p{L}*|prywat[ayęeąo]?|privat(?:e(?:ly|ness)?)?|privacy|приват(?:у|і|ом|и|ів|ам|ами|ах)?";
+const SPACE_FORMS = "przestrze[nń]\\p{L}*|space|прост[оі]р\\p{L}*|пространств\\p{L}*";
 const PRIVATE_WORDS = new RegExp(`^(?:(?:${SPACE_FORMS})\\s+)?(?:${PRIVATE_FORMS})(?:\\s+(?:${SPACE_FORMS}))?$`, "iu");
-const PRIVATE_NAME = new RegExp(`(^|\\P{L})(${Object.keys(PRIVATE_STEMS).join("|")})`, "iu");
+// any other name with such a word in it ("Prywatne rodzinne") is a name, and only an exact one (see named)
+const PRIVATE_NAME = /(^|\P{L})(prywat|privat|privac|приват|особист)/iu;
 const NONE_WORDS = /^(none|nobody|no one|nikt|nikogo|brak|bez|нікого|ніхто|немає|без)(\s|$)/i;
 const ME_WORDS = /^(me|myself|ja|mnie|я|мене|мені)$/i;
 // the board's column names (frontend/js/app/logic.js STATUS_LABELS), for the owner's summaries

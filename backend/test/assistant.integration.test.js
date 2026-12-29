@@ -151,9 +151,9 @@ describe("Mytko Assistant: task tools", { skip, concurrency: false }, () => {
     await mineAgain();
     for (const space of ["private space", "przestrzeń prywatna", "Prywatnej", "приватний простір", "особистому"]) assert.deepEqual(await place({ space }), [priv.id, null], space);
     // every form of the words, also when a shared space or a project has exactly that name: adding and changing
-    const forms = ["приватною", "особистою", "privately", "приват", "prywat", "privat", "особист", "prywatność", "приватність", "особистості", "privacy", "приватнім", "особистих", "prywatną", "prywatnymi"];
+    const forms = ["приватною", "особистою", "privately", "приват", "prywat", "privat", "особист", "prywatność", "prywatnosc", "przestrzen prywatna", "приватність", "особистості", "privacy", "приватнім", "особистих", "prywatną", "prywatnymi"];
     for (const [k, form] of forms.entries()) {
-      if (k < 11) { await call("/api/spaces", "POST", { name: form, color: "#16a34a", shared: true }); await project(form, trap); }
+      if (k < 13) { await call("/api/spaces", "POST", { name: form, color: "#16a34a", shared: true }); await project(form, trap); }
       for (const input of [{ space: form }, { project: form }]) {
         assert.deepEqual(await place(input), [priv.id, null], JSON.stringify(input));
         assert.equal((await run("tasks.update_task", { task: "tajna sprawa", ...input, priority: "P1" })).status, 200, JSON.stringify(input));
